@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'mock_contacts.dart';
+import '../../models/contact.dart';
+import 'contact_bubble.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -10,6 +12,13 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
 
+  void _onBubbleTapped(Contact contact) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text('Tapped ${contact.name}')),
+    );
+}
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -29,7 +38,18 @@ class _HomePageState extends State<HomePage> {
               child: Container(
                 color: Colors.green.shade100,
                 alignment: Alignment.center,
-                child: Text('Map: ${mockContacts.length} contacts'),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final contact in mockContacts)
+                      ContactBubble(
+                        contact: contact,
+                        onTap: () => _onBubbleTapped(contact),
+                      ),
+                  ],
+                ),
               ),
             ),
 
