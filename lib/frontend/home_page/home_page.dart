@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'mock_contacts.dart';
 import '../../models/contact.dart';
+import '../../models/reminder.dart';
 import 'contact_map.dart';
+import 'mock_reminders.dart';
+import 'upcoming_list.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -18,7 +21,16 @@ class _HomePageState extends State<HomePage> {
     messenger.showSnackBar(
       SnackBar(content: Text('Tapped ${contact.name}')),
     );
-}
+  }
+
+  void _onReminderTapped(Reminder reminder) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text('Open reminder for ${reminder.contactName}')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -45,11 +57,12 @@ class _HomePageState extends State<HomePage> {
             ),
 
             // UPCOMING REMINDERS
-            Container(
+            SizedBox(
               height: 220,
-              color: Colors.orange.shade100,
-              alignment: Alignment.center,
-              child: const Text('Upcoming'),
+              child: UpcomingList(
+                reminders: mockReminders,
+                onReminderTapped: _onReminderTapped,
+              ),
             ),
           ],
         ),
