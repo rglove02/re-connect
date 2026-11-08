@@ -35,21 +35,13 @@ class _HomePageState extends State<HomePage> {
 
             // MAP: floating contact bubbles
             Expanded(
-              child: Container(
-                color: Colors.green.shade100,
-                child: ClipRect(
-                  child: OverflowBox(
-                    minWidth: ContactMap.canvasSize.width,
-                    maxWidth: ContactMap.canvasSize.width,
-                    minHeight: ContactMap.canvasSize.height,
-                    maxHeight: ContactMap.canvasSize.height,
-                    child: ContactMap(
-                      contacts: mockContacts,
-                      onContactTapped: _onBubbleTapped,
-                    ),
-                  ),
-                ),
+             child: Container(
+              color: Colors.green.shade100,
+              child: ContactMap(
+                contacts: mockContacts,
+                onContactTapped: _onBubbleTapped,
               ),
+             ),
             ),
 
             // UPCOMING REMINDERS
