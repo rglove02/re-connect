@@ -74,3 +74,15 @@ Offset _wobbleFor(Contact contact) {
   final amount = random.nextDouble() * _wobble;
   return Offset(cos(direction) * amount, sin(direction) * amount);
 }
+
+Offset floatOffset(String id, double t, double floatDistance) {
+  final random = Random(stableSeed('$id-float'));
+  final phaseX = random.nextDouble() * 2 * pi;
+  final phaseY = random.nextDouble() * 2 * pi;
+  final swap = random.nextBool();
+
+  final reach = floatDistance / sqrt2;
+  final x = sin((swap ? 2 : 1) * t + phaseX) * reach;
+  final y = sin((swap ? 1 : 2) * t + phaseY) * reach;
+  return Offset(x, y);
+}

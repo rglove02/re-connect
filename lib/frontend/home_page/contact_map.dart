@@ -21,12 +21,35 @@ class ContactMap extends StatefulWidget {
   State<ContactMap> createState() => _ContactMapState();
 }  
 
-class _ContactMapState extends State<ContactMap> {
+class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateMixin {
   final _transform = TransformationController();
   Size? _centeredFor;
 
+  late final AnimationController _float;
+  
+  @override
+  void initState() {
+    super.initState();
+    _float = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 8),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (reduceMotion) {
+      _float.stop();
+    } else if (!_float.isAnimating) {
+      _float.repeat();
+    }
+  }
+
   @override
   void dispose() {
+    _float.dispose();
     _transform.dispose();
     super.dispose();
   }
@@ -36,6 +59,15 @@ class _ContactMapState extends State<ContactMap> {
     final dx = (canvas.width - viewport.width) / 2;
     final dy = (canvas.height - viewport.height) / 2;
     _transform.value = Matrix4.translationValues(-dx, -dy, 0);
+  }
+
+  Widget _floatingBubble(Contact contact, Offset spot, double t, Widget bubble) {
+    final drift = floatOffset(contact.id, t, ContactMap.floatDistance);
+    return Positioned(
+      left: spot.dx + drift.dx - ContactMap.bubbleSize / 2,
+      top: spot.dy + drift.dy - ContactMap.bubbleSize / 2,
+      child: bubble,
+    );
   }
 
   @override
@@ -75,26 +107,34 @@ class _ContactMapState extends State<ContactMap> {
           floatDistance: ContactMap.floatDistance,
         );
 
-        return InteractiveViewer(
+
+         final bubbles = {
+          for (final contact in widget.contacts)
+          contact.id: ContactBubble(
+            contact: contact,
+            size: ContactMap.bubbleSize,
+            onTap: () => widget.onContactTapped?.call(contact),
+          ),
+         };
+
+         return InteractiveViewer(
           transformationController: _transform,
           constrained: false,
           scaleEnabled: false,
           child: SizedBox(
             width: canvas.width,
             height: canvas.height,
-            child: Stack(
-              children: [
-                for (final contact in widget.contacts)
-                  Positioned(
-                    left: positions[contact.id]!.dx - ContactMap.bubbleSize / 2,
-                    top: positions[contact.id]!.dy - ContactMap.bubbleSize / 2,
-                    child: ContactBubble(
-                      contact: contact,
-                      size: ContactMap.bubbleSize,
-                      onTap: () => widget.onContactTapped?.call(contact),
-                    ),
-                  ),
-              ],
+            child: AnimatedBuilder(
+              animation: _float,
+              builder: (context, _) {
+                final t = _float.value * 2 * pi;
+                return Stack(
+                  children: [
+                    for (final contact in widget.contacts)
+                    _floatingBubble(contact, positions[contact.id]!, t, bubbles[contact.id]!),
+                  ],
+                );
+              },
             ),
           ),
         );
