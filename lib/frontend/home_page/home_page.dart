@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'mock_contacts.dart';
 import '../../models/contact.dart';
-import 'contact_bubble.dart';
+import 'contact_map.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -37,18 +37,17 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: Container(
                 color: Colors.green.shade100,
-                alignment: Alignment.center,
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final contact in mockContacts)
-                      ContactBubble(
-                        contact: contact,
-                        onTap: () => _onBubbleTapped(contact),
-                      ),
-                  ],
+                child: ClipRect(
+                  child: OverflowBox(
+                    minWidth: ContactMap.canvasSize.width,
+                    maxWidth: ContactMap.canvasSize.width,
+                    minHeight: ContactMap.canvasSize.height,
+                    maxHeight: ContactMap.canvasSize.height,
+                    child: ContactMap(
+                      contacts: mockContacts,
+                      onContactTapped: _onBubbleTapped,
+                    ),
+                  ),
                 ),
               ),
             ),
