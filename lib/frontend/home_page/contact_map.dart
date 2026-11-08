@@ -8,8 +8,8 @@ class ContactMap extends StatefulWidget {
   final List<Contact> contacts;
   final void Function(Contact contact)? onContactTapped;
 
-  static const Size canvasSize = Size(900, 900);
   static const double bubbleSize = 56;
+  static const double floatDistance = 6;
 
   const ContactMap({
     super.key,
@@ -23,7 +23,7 @@ class ContactMap extends StatefulWidget {
 
 class _ContactMapState extends State<ContactMap> {
   final _transform = TransformationController();
-  bool _hasCentered = false;
+  Size? _centeredFor;
 
   @override
   void dispose() {
@@ -45,20 +45,34 @@ class _ContactMapState extends State<ContactMap> {
         final viewport = constraints.biggest;
 
         //Never smaller than visible area
+        final needed = canvasSizeFor(
+          widget.contacts.length,
+          bubbleSize: ContactMap.bubbleSize,
+          floatDistance: ContactMap.floatDistance,
+        );
         final canvas = Size(
-          max(ContactMap.canvasSize.width, viewport.width),
-          max(ContactMap.canvasSize.height, viewport.height),
+          max(needed.width, viewport.width),
+          max(needed.height, viewport.height),
         );
 
-        if (!_hasCentered) {
-          _centerView(canvas, viewport);
-          _hasCentered = true;
+        if (viewport != _centeredFor) {
+          final isFirstTime = _centeredFor == null;
+          _centeredFor = viewport;
+
+          if (isFirstTime) {
+            _centerView(canvas, viewport);
+          } else {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _centerView(canvas, viewport);
+            });
+          }
         }
 
         final positions = layoutContacts(
           widget.contacts,
           canvas,
           bubbleSize: ContactMap.bubbleSize,
+          floatDistance: ContactMap.floatDistance,
         );
 
         return InteractiveViewer(
