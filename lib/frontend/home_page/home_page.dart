@@ -5,6 +5,7 @@ import '../../models/reminder.dart';
 import 'contact_map.dart';
 import 'mock_reminders.dart';
 import 'upcoming_list.dart';
+import 'home_header.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -38,12 +39,7 @@ class _HomePageState extends State<HomePage> {
         child: Column(
           children: [
             // HEADER
-            Container(
-              height: 120,
-              color: Colors.blue.shade100,
-              alignment: Alignment.center,
-              child: const Text('Header'),
-            ),
+            const HomeHeader(),
 
             // MAP: floating contact bubbles
             Expanded(
