@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
       // Future migratiions
     },
     beforeOpen: (details) async {
-      await customStatement('PRAGMA foreign keys = ON');
+      await customStatement('PRAGMA foreign_keys = ON');
     }
   );
 }
