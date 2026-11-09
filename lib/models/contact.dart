@@ -3,10 +3,12 @@
 class Contact {
   final String id;
   final String name;
+  final String? tag;
 
   const Contact({
     required this.id,
     required this.name,
+    this.tag,
   });
 
   // "Ethan Honner => "EH"

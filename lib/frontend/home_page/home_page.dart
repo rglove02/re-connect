@@ -6,6 +6,7 @@ import 'contact_map.dart';
 import 'mock_reminders.dart';
 import 'upcoming_list.dart';
 import 'home_header.dart';
+import 'mock_tags.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -43,14 +44,14 @@ class _HomePageState extends State<HomePage> {
 
             // MAP: floating contact bubbles
             Expanded(
-             child: Container(
-              color: Colors.green.shade100,
               child: ContactMap(
                 contacts: mockContacts,
                 onContactTapped: _onBubbleTapped,
+                tagColors: mockTagColors,
               ),
-             ),
             ),
+
+            const Divider(height: 1),
 
             // UPCOMING REMINDERS
             SizedBox(

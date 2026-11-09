@@ -7,6 +7,7 @@ import 'contact_layout.dart';
 class ContactMap extends StatefulWidget {
   final List<Contact> contacts;
   final void Function(Contact contact)? onContactTapped;
+  final Map<String,Color> tagColors;
 
   static const double bubbleSize = 56;
   static const double floatDistance = 6;
@@ -15,6 +16,7 @@ class ContactMap extends StatefulWidget {
     super.key,
     required this.contacts,
     this.onContactTapped,
+    this.tagColors = const {},
   });
 
   @override 
@@ -114,6 +116,7 @@ class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateM
             contact: contact,
             size: ContactMap.bubbleSize,
             onTap: () => widget.onContactTapped?.call(contact),
+            outlineColor: widget.tagColors[contact.tag],
           ),
          };
 
