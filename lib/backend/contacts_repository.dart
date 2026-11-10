@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'package:re_connect/database/tables/contacts.dart';
 import '../database/app_database.dart';
 import 'phone_contacts_service.dart';
 

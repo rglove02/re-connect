@@ -14,6 +14,7 @@ enum ContactPlatform {
         return p;
       }
     }
+    return null;
   }
 }
 
