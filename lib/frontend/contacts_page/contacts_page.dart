@@ -17,6 +17,13 @@ class ContactsPage extends ConsumerStatefulWidget {
 
 class _ContactsPageState extends ConsumerState<ContactsPage> {
   bool _importing = false;
+  bool _menuOpen = false;
+
+  void _toggleMenu() => setState(() => _menuOpen = !_menuOpen);
+
+  void _closeMenu() {
+    if (_menuOpen) setState(() => _menuOpen = false);
+  }
 
   ContactsRepository get _repo => ref.read(contactsRepositoryProvider);
 
@@ -33,7 +40,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
       builder: (context) => AlertDialog(
         title: Text('Delete ${contact.name}?'),
         content: const Text(
-          'This permanently removes the contact from RE:Connect.'
+          'This permanently removes the contact from RE:Connect. '
           'It does not delete the contact from your phone.'
         ),
         actions: [
@@ -46,7 +53,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               foregroundColor: Theme.of(context).colorScheme.error
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel')
+            child: const Text('Delete')
           )
         ],
       )
@@ -77,50 +84,58 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Contacts'),
-          actions: [
-            if (_importing)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2)
-                ),
-              )
-            else
-              IconButton(
-                tooltip: 'Import from phone',
-                icon: const Icon(Icons.contact_phone_outlined),
-                onPressed: _importFromPhone,
-              ),
-          ],
         ),
-        floatingActionButton: FloatingActionButton(
-          tooltip: 'Add contact',
-          onPressed: () => _openForm(),
-          child: const Icon(Icons.add)
+        floatingActionButton: _AddSpeedDial(
+          open: _menuOpen,
+          importing: _importing,
+          onToggle: _toggleMenu,
+          onCreate: () {
+            _closeMenu();
+            _openForm();
+          },
+          onImport: () {
+            _closeMenu();
+            _importFromPhone();
+          },
         ),
-        body: Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: SearchBar(
-                hintText: 'Search contacts',
-                leading: Icon(Icons.search),
-                elevation: WidgetStatePropertyAll(0),
-              )
-            ),
+        body: PopScope(
+          canPop: !_menuOpen,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _closeMenu();
+          },
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: SearchBar(
+                      hintText: 'Search contacts',
+                      leading: Icon(Icons.search),
+                      elevation: WidgetStatePropertyAll(0),
+                    )
+                  ),
 
-            Expanded(
-              child: contactsAsync.when(
-                data: _buildList,
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) => const Center(
-                  child: Text('Something went wrong loading your contacts.'),
-                )
+                  Expanded(
+                    child: contactsAsync.when(
+                      data: _buildList,
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (_, _) => const Center(
+                        child: Text('Something went wrong loading your contacts.'),
+                      )
+                    ),
+                  )
+                ],
               ),
-            )
-          ],
+              if (_menuOpen)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _closeMenu,
+                  ),
+                ),
+            ],
+          ),
         )
       );
     }
@@ -166,6 +181,127 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
         },
       );
     }
+}
+
+/// Add button that expands into "Create contact" and "Import from phone".
+class _AddSpeedDial extends StatelessWidget {
+  const _AddSpeedDial({
+    required this.open,
+    required this.importing,
+    required this.onToggle,
+    required this.onCreate,
+    required this.onImport,
+  });
+
+  final bool open;
+  final bool importing;
+  final VoidCallback onToggle;
+  final VoidCallback onCreate;
+  final VoidCallback onImport;
+
+  static const _duration = Duration(milliseconds: 200);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        _Option(
+          visible: open,
+          duration: _duration,
+          label: 'Import from phone',
+          heroTag: 'import_contacts_fab',
+          icon: importing
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.contact_phone_outlined),
+          onPressed: importing ? null : onImport,
+        ),
+        const SizedBox(height: 12),
+        _Option(
+          visible: open,
+          duration: _duration + const Duration(milliseconds: 60),
+          label: 'Create contact',
+          heroTag: 'create_contact_fab',
+          icon: const Icon(Icons.person_add_alt_1),
+          onPressed: onCreate,
+        ),
+        const SizedBox(height: 16),
+        FloatingActionButton(
+          heroTag: 'add_contact_fab',
+          tooltip: open ? 'Close' : 'Add contact',
+          onPressed: onToggle,
+          child: AnimatedRotation(
+            turns: open ? 0.125 : 0,
+            duration: _duration,
+            curve: Curves.easeOut,
+            child: const Icon(Icons.add),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Option extends StatelessWidget {
+  const _Option({
+    required this.visible,
+    required this.duration,
+    required this.label,
+    required this.heroTag,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final bool visible;
+  final Duration duration;
+  final String label;
+  final String heroTag;
+  final Widget icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedSlide(
+        offset: visible ? Offset.zero : const Offset(0, 0.5),
+        duration: duration,
+        curve: Curves.easeOut,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: duration,
+          curve: Curves.easeOut,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Material(
+                color: theme.colorScheme.surfaceContainerHigh,
+                elevation: 2,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Text(label, style: theme.textTheme.labelLarge),
+                ),
+              ),
+              const SizedBox(width: 12),
+              FloatingActionButton.small(
+                heroTag: heroTag,
+                tooltip: label,
+                onPressed: onPressed,
+                child: icon,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _EmptyState extends StatelessWidget {
