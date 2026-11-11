@@ -6,6 +6,8 @@ import '../../backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
 import 'contacts_form_page.dart';
 import 'contacts_notes_page.dart';
+import 'widgets/interaction_history.dart';
+import 'widgets/log_interaction_sheet.dart';
 
 class ContactDetailPage extends ConsumerWidget {
   const ContactDetailPage({
@@ -201,6 +203,22 @@ class ContactDetailPage extends ConsumerWidget {
                   ],
                 ),
               ),
+
+              const SizedBox(height: 16),
+
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  icon: const Icon(Icons.add_comment_outlined),
+                  label: const Text('Log Interaction'),
+                  onPressed: () =>
+                      showLogInteractionSheet(context, currentContact),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              InteractionHistory(contactId: currentContact.id),
 
               const SizedBox(height: 24),
 
