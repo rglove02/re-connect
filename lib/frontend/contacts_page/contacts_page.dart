@@ -6,6 +6,7 @@ import 'package:re_connect/backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
 import 'contacts_form_page.dart';
 import 'widgets/contact_tile.dart';
+import 'widgets/log_interaction_sheet.dart';
 import 'contacts_details_page.dart';
 
 class ContactsPage extends ConsumerStatefulWidget {
@@ -151,6 +152,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
             ),
             child: ContactTile(
               contact: contact,
+              onLogInteraction: () => showLogInteractionSheet(context, contact),
               onTap: () {
                 Navigator.push(
                   context,
