@@ -4,16 +4,20 @@ import 'package:intl/intl.dart';
 
 import '../../../backend/interactions_providers.dart';
 import '../../../models/interaction.dart';
+import '../contacts_interactions_page.dart';
 
-/// Shows the [maxItems] most recent interactions for a contact.
+/// Shows the [maxItems] most recent interactions for a contact, with a link
+/// to the full list when there are more.
 class InteractionHistory extends ConsumerWidget {
   const InteractionHistory({
     super.key,
     required this.contactId,
+    required this.contactName,
     this.maxItems = 5,
   });
 
   final int contactId;
+  final String contactName;
   final int maxItems;
 
   static String _formatDate(DateTime d) => DateFormat('d MMM yyyy').format(d);
@@ -51,7 +55,21 @@ class InteractionHistory extends ConsumerWidget {
               return Column(
                 children: [
                   for (final interaction in recent)
-                    _InteractionRow(interaction: interaction),
+                    InteractionRow(interaction: interaction),
+                  if (interactions.length > maxItems)
+                    ListTile(
+                      title: Text('View all (${interactions.length})'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ContactInteractionsPage(
+                            contactId: contactId,
+                            contactName: contactName,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               );
             },
@@ -62,8 +80,8 @@ class InteractionHistory extends ConsumerWidget {
   }
 }
 
-class _InteractionRow extends StatelessWidget {
-  const _InteractionRow({required this.interaction});
+class InteractionRow extends StatelessWidget {
+  const InteractionRow({super.key, required this.interaction});
 
   final Interaction interaction;
 
@@ -74,14 +92,15 @@ class _InteractionRow extends StatelessWidget {
 
     return ListTile(
       leading: Icon(interaction.type.icon),
-      title: Text(interaction.type.label),
+      // Date leads
+      title: Text(
+        InteractionHistory._formatDate(interaction.occurredAt),
+        style: theme.textTheme.titleMedium,
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            InteractionHistory._formatDate(interaction.occurredAt),
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(interaction.type.label, style: theme.textTheme.bodySmall),
           if (note != null && note.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(note),

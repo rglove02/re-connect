@@ -225,7 +225,10 @@ class ContactDetailPage extends ConsumerWidget {
 
               const SizedBox(height: 24),
 
-              InteractionHistory(contactId: currentContact.id),
+              InteractionHistory(
+                contactId: currentContact.id,
+                contactName: currentContact.name,
+              ),
 
               const SizedBox(height: 24),
 
