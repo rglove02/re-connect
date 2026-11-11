@@ -86,7 +86,7 @@ class ContactDetailPage extends ConsumerWidget {
       body: contactsAsync.when(
         loading: () =>
             const Center(child: CircularProgressIndicator()),
-        error: (_, __) =>
+        error: (_, _) =>
             const Center(child: Text('Could not load contact.')),
         data: (contacts) {
           ContactEntity? contact;
@@ -107,7 +107,14 @@ class ContactDetailPage extends ConsumerWidget {
           final currentContact = contact;
 
           return ListView(
-            padding: const EdgeInsets.all(20),
+            // Add the system navigation bar inset so the last button can
+            // scroll fully clear of it.
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              20 + MediaQuery.viewPaddingOf(context).bottom,
+            ),
             children: [
               const CircleAvatar(
                 radius: 48,
