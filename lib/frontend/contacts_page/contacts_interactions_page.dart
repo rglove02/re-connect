@@ -30,13 +30,18 @@ class ContactInteractionsPage extends ConsumerWidget {
             return const Center(child: Text('No interactions logged yet.'));
           }
 
-          return ListView.builder(
+          final groups = groupInteractionsByDay(interactions);
+
+          return ListView.separated(
             padding: EdgeInsets.only(
               bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            itemCount: interactions.length,
-            itemBuilder: (context, i) =>
-                InteractionRow(interaction: interactions[i]),
+            itemCount: groups.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, i) => InteractionDayGroup(
+              date: groups[i].key,
+              interactions: groups[i].value,
+            ),
           );
         },
       ),

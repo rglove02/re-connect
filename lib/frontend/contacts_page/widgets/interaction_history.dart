@@ -20,7 +20,7 @@ class InteractionHistory extends ConsumerWidget {
   final String contactName;
   final int maxItems;
 
-  static String _formatDate(DateTime d) => DateFormat('d MMM yyyy').format(d);
+  static String formatDate(DateTime d) => DateFormat('d MMM yyyy').format(d);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,13 +50,21 @@ class InteractionHistory extends ConsumerWidget {
                 );
               }
 
-              final recent = interactions.take(maxItems).toList();
+              final groups = groupInteractionsByDay(
+                interactions.take(maxItems).toList(),
+              );
 
               return Column(
                 children: [
-                  for (final interaction in recent)
-                    InteractionRow(interaction: interaction),
-                  if (interactions.length > maxItems)
+                  for (var i = 0; i < groups.length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    InteractionDayGroup(
+                      date: groups[i].key,
+                      interactions: groups[i].value,
+                    ),
+                  ],
+                  if (interactions.length > maxItems) ...[
+                    const Divider(height: 1),
                     ListTile(
                       title: Text('View all (${interactions.length})'),
                       trailing: const Icon(Icons.chevron_right),
@@ -70,6 +78,7 @@ class InteractionHistory extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  ],
                 ],
               );
             },
@@ -80,34 +89,101 @@ class InteractionHistory extends ConsumerWidget {
   }
 }
 
-class InteractionRow extends StatelessWidget {
-  const InteractionRow({super.key, required this.interaction});
+/// Groups [interactions] by local calendar day, newest day first and newest
+/// interaction first within each day.
+List<MapEntry<DateTime, List<Interaction>>> groupInteractionsByDay(
+  List<Interaction> interactions,
+) {
+  final sorted = [...interactions]
+    ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+  final days = <DateTime, List<Interaction>>{};
+  for (final i in sorted) {
+    days.putIfAbsent(DateUtils.dateOnly(i.occurredAt), () => []).add(i);
+  }
+  return days.entries.toList();
+}
 
-  final Interaction interaction;
+/// One calendar day on the full interactions page: the date as a header, with
+/// that day's interactions stacked beneath it.
+class InteractionDayGroup extends StatelessWidget {
+  const InteractionDayGroup({
+    super.key,
+    required this.date,
+    required this.interactions,
+  });
+
+  final DateTime date;
+  final List<Interaction> interactions;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final note = interaction.note;
 
-    return ListTile(
-      leading: Icon(interaction.type.icon),
-      // Date leads
-      title: Text(
-        InteractionHistory._formatDate(interaction.occurredAt),
-        style: theme.textTheme.titleMedium,
-      ),
-      subtitle: Column(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(interaction.type.label, style: theme.textTheme.bodySmall),
-          if (note != null && note.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(note),
-          ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  InteractionHistory.formatDate(date),
+                  style: theme.textTheme.titleSmall,
+                ),
+                if (interactions.length > 1) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    '${interactions.length} interactions',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          for (final interaction in interactions)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(interaction.type.icon, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          interaction.type.label,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        if (interaction.note?.isNotEmpty ?? false)
+                          Text(
+                            interaction.note!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    DateFormat.jm().format(interaction.occurredAt),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
-      isThreeLine: note != null && note.isNotEmpty,
     );
   }
 }
