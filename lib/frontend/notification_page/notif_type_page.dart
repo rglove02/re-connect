@@ -26,7 +26,7 @@ class _NotifTypePageState extends State<NotifTypePage> {
           ),
           const Divider(height: 1),
           ListTile(
-            // A null onTap greys the tile out and makes it untappable.
+            //nulls it once push is false.
             enabled: _pushEnabled,
             leading: const Icon(Icons.schedule_outlined),
             title: const Text('Notification Times'),
