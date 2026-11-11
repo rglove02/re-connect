@@ -1,0 +1,217 @@
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../backend/contacts_providers.dart';
+import '../../backend/contacts_repository.dart';
+import 'contacts_form_page.dart';
+import 'contacts_notes_page.dart';
+
+class ContactDetailPage extends ConsumerWidget {
+  const ContactDetailPage({
+    super.key,
+    required this.contactId,
+  });
+
+  final int contactId;
+
+  String _frequencyText(int days) {
+    if (days == 1) return 'Every day';
+    if (days == 7) return 'Every week';
+    if (days == 14) return 'Every 2 weeks';
+    if (days == 30) return 'Every 30 days';
+    return 'Every $days days';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final contactsAsync = ref.watch(contactsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Contact Details'),
+      ),
+      body: contactsAsync.when(
+        loading: () =>
+            const Center(child: CircularProgressIndicator()),
+        error: (_, __) =>
+            const Center(child: Text('Could not load contact.')),
+        data: (contacts) {
+          ContactEntity? contact;
+
+          for (final item in contacts) {
+            if (item.id == contactId) {
+              contact = item;
+              break;
+            }
+          }
+
+          if (contact == null) {
+            return const Center(
+              child: Text('Contact not found.'),
+            );
+          }
+
+          final currentContact = contact;
+
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              const CircleAvatar(
+                radius: 48,
+                child: Icon(Icons.person_outline, size: 52),
+              ),
+
+              const SizedBox(height: 12),
+
+              Text(
+                currentContact.name,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+
+              const SizedBox(height: 8),
+
+              if (currentContact.relationshipLabel.isNotEmpty)
+                Center(
+                  child: Chip(
+                    label: Text(currentContact.relationshipLabel),
+                  ),
+                ),
+
+              const SizedBox(height: 24),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Contact Details',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  IconButton(
+                    tooltip: 'Edit contact',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ContactFormPage(
+                            existing: currentContact,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: const Text('Name'),
+                      subtitle: Text(currentContact.name),
+                    ),
+
+                    ListTile(
+                      title: const Text('Phone'),
+                      subtitle: Text(
+                        currentContact.phoneNumber ?? 'Not provided',
+                      ),
+                    ),
+
+                    ListTile(
+                      title: const Text('Relationship'),
+                      subtitle: Text(
+                        currentContact.relationshipLabel.isEmpty
+                            ? 'Not specified'
+                            : currentContact.relationshipLabel,
+                      ),
+                    ),
+
+                    ListTile(
+                      title: const Text('Reminder Frequency'),
+                      subtitle: Text(
+                        _frequencyText(
+                          currentContact.reminderFrequencyDays,
+                        ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ContactFormPage(
+                              existing: currentContact,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+
+                    ListTile(
+                      title: const Text('Reminder Notifications'),
+                      trailing: Icon(
+                        currentContact.notificationsEnabled
+                            ? Icons.notifications_active_outlined
+                            : Icons.notifications_off_outlined,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Notes',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  IconButton(
+                    tooltip: currentContact.notes.isEmpty
+                        ? 'Add notes'
+                        : 'Edit notes',
+                    icon: Icon(
+                      currentContact.notes.isEmpty
+                          ? Icons.add
+                          : Icons.edit_outlined,
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ContactNotesPage(
+                            existing: currentContact,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      currentContact.notes.isEmpty
+                          ? 'No notes added yet.'
+                          : currentContact.notes,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

@@ -195,18 +195,18 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
               onChanged: (v) => setState(() => _notificationsEnabled)
             ),
             const SizedBox(height: 8),
-            TextFormField(
-              controller: _notes,
-              minLines: 3,
-              maxLines: 6,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: "Notes",
-                alignLabelWithHint: true,
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 24),
+            // TextFormField(
+            //   controller: _notes,
+            //   minLines: 3,
+            //   maxLines: 6,
+            //   textCapitalization: TextCapitalization.sentences,
+            //   decoration: const InputDecoration(
+            //     labelText: "Notes",
+            //     alignLabelWithHint: true,
+            //     border: OutlineInputBorder(),
+            //   ),
+            // ),
+            // const SizedBox(height: 24),
             FilledButton(
               onPressed: _saving ? null : _save,
               child: _saving ? const SizedBox(
