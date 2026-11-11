@@ -23,6 +23,56 @@ class ContactDetailPage extends ConsumerWidget {
     return 'Every $days days';
   }
 
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    ContactEntity contact,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Delete ${contact.name}?'),
+        content: const Text(
+          'This permanently removes the contact from RE:Connect. '
+          'It does not delete the contact from your phone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(contactsRepositoryProvider).deleteContact(contact.id);
+
+      if (context.mounted) {
+        Navigator.pop(context);
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't delete this contact."),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final contactsAsync = ref.watch(contactsProvider);
@@ -148,15 +198,6 @@ class ContactDetailPage extends ConsumerWidget {
                         );
                       },
                     ),
-
-                    ListTile(
-                      title: const Text('Reminder Notifications'),
-                      trailing: Icon(
-                        currentContact.notificationsEnabled
-                            ? Icons.notifications_active_outlined
-                            : Icons.notifications_off_outlined,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -206,6 +247,20 @@ class ContactDetailPage extends ConsumerWidget {
                           : currentContact.notes,
                     ),
                   ),
+                ),
+              ),
+              
+              const SizedBox(height: 24),
+
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  ),
+                  onPressed: () => _delete(context, ref, currentContact),
+                  child: const Text('Delete Contact'),
                 ),
               ),
             ],

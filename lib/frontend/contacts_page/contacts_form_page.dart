@@ -22,7 +22,6 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
   late final TextEditingController _label;
   late final TextEditingController _notes;
   late int _reminderDays;
-  late bool _notificationsEnabled;
   
   bool _saving = false;
   bool _allowPop = false;
@@ -33,8 +32,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     return _name.text != (c?.name ?? '') ||
         _phone.text != (c?.phoneNumber ?? '') ||
         _label.text != (c?.relationshipLabel ?? '') ||
-        _reminderDays != (c?.reminderFrequencyDays ?? 14) ||
-        _notificationsEnabled != (c?.notificationsEnabled ?? true);
+        _reminderDays != (c?.reminderFrequencyDays ?? 14);
   }
 
   ContactsRepository get _repo => ref.read(contactsRepositoryProvider);
@@ -50,7 +48,6 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     _label = TextEditingController(text: c?.relationshipLabel ?? '');
     _notes = TextEditingController(text: c?.notes ?? '');
     _reminderDays = c?.reminderFrequencyDays ?? 14;
-    _notificationsEnabled = c?.notificationsEnabled ?? true;
     
     _name.addListener(_onFieldChanged);
     _phone.addListener(_onFieldChanged);
@@ -109,8 +106,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       phoneNumber: _phone.text,
       relationshipLabel: _label.text,
       notes: _notes.text,
-      reminderFrequencyDays: _reminderDays,
-      notificationsEnabled: _notificationsEnabled,
+      reminderFrequencyDays: _reminderDays
     );
 
     try {
@@ -183,13 +179,6 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(_isEditing ? 'Edit contact' : 'New contact'),
-          actions: [
-            if (_isEditing)
-              IconButton(
-                tooltip: 'Delete contact',
-                onPressed: _delete,
-                icon: const Icon(Icons.delete_outline))
-          ],
         ),
         body: Form(
           key: _formKey,
@@ -244,25 +233,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                     ),
                 ],
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Reminder notifications'),
-                value: _notificationsEnabled,
-                onChanged: (v) => setState(() => _notificationsEnabled)
-              ),
               const SizedBox(height: 8),
-              // TextFormField(
-              //   controller: _notes,
-              //   minLines: 3,
-              //   maxLines: 6,
-              //   textCapitalization: TextCapitalization.sentences,
-              //   decoration: const InputDecoration(
-              //     labelText: "Notes",
-              //     alignLabelWithHint: true,
-              //     border: OutlineInputBorder(),
-              //   ),
-              // ),
-              // const SizedBox(height: 24),
               FilledButton(
                 onPressed: _saving ? null : _save,
                 child: _saving ? const SizedBox(
