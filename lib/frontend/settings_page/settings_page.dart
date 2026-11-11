@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../notification_page/notif_type_page.dart';
 import 'policy_page.dart';
 import 'support_page.dart';
 
@@ -10,8 +11,6 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  bool _notificationsEnabled = true;
-
   void _openPolicy(String title, String body) {
     Navigator.push(
       context,
@@ -27,12 +26,16 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          SwitchListTile(
-            secondary: const Icon(Icons.notifications_outlined),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
             title: const Text('Notifications'),
-            subtitle: const Text('Receive push notifications'),
-            value: _notificationsEnabled,
-            onChanged: (value) => setState(() => _notificationsEnabled = value),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotifTypePage()),
+              );
+            },
           ),
           const Divider(height: 1),
           ListTile(
