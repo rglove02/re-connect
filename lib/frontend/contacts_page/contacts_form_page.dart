@@ -130,40 +130,6 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     }
   }
 
-  Future<void> _delete() async {
-    final contact = widget.existing!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete ${contact.name}?'),
-        content: const Text(
-          'This permanently removes the contact from RE:Connect.'
-          'It does not delete the contact from your phone.'
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel')
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete')
-          )
-        ],
-      ),
-    );
-    if (confirmed != true) {
-      return;
-    }
-    await _repo.deleteContact(contact.id);
-    if (mounted) {
-      Navigator.pop(context);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final fromPhone = widget.existing?.nativeContactId != null;
