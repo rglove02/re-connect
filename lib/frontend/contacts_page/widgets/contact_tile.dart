@@ -19,12 +19,10 @@ class ContactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = [
-      if (contact.phoneNumber != null && contact.phoneNumber!.isNotEmpty) {
-        contact.phoneNumber!
-      },
-      if (contact.relationshipLabel.isNotEmpty) {
-        contact.relationshipLabel
-      }
+      if (contact.phoneNumber != null && contact.phoneNumber!.isNotEmpty)
+        contact.phoneNumber!,
+      if (contact.relationshipLabel.isNotEmpty)
+        contact.relationshipLabel,
     ].join(' . ');
 
     return ListTile(

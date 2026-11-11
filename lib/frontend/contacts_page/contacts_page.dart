@@ -6,6 +6,7 @@ import 'package:re_connect/backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
 import 'contacts_form_page.dart';
 import 'widgets/contact_tile.dart';
+import 'contacts_details_page.dart';
 
 class ContactsPage extends ConsumerStatefulWidget {
   const ContactsPage({super.key});
@@ -150,14 +151,22 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
             ),
             child: ContactTile(
               contact: contact,
-              onTap: () => _openForm(contact)
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ContactDetailPage(
+                      contactId: contact.id,
+                    ),
+                  ),
+                );
+              },
             )
           );
         },
       );
     }
 }
-
 
 class _EmptyState extends StatelessWidget {
     const _EmptyState({required this.onImport, required this.onAdd});
