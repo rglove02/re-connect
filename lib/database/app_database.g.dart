@@ -151,6 +151,8 @@ class $ContactsTable extends Contacts
     notificationsEnabled,
     createdAt,
   ];
+
+  // Returns the aliased name of the table, or the actual table name if no alias is set.
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -240,6 +242,7 @@ class $ContactsTable extends Contacts
     return context;
   }
 
+  // Maps a row from the database to a ContactEntity object.
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
@@ -306,6 +309,7 @@ class $ContactsTable extends Contacts
   $convertercountsAsContactPlatforms = const PlatformSetConverter();
 }
 
+// Mixin for the ContactsDao to provide access to the Contacts table and its methods.
 class ContactEntity extends DataClass implements Insertable<ContactEntity> {
   final int id;
   final String name;

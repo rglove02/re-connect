@@ -15,6 +15,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+//  A stateful widget that represents the home page of the app, displaying a header, a map of contacts, and a list of upcoming reminders.
 class _HomePageState extends State<HomePage> {
 
   void _onBubbleTapped(Contact contact) {
@@ -33,6 +34,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // Builds the widget tree for the HomePage, including a header, a contact map, and an upcoming reminders list.
   @override
   Widget build(BuildContext context) {
     return Scaffold(

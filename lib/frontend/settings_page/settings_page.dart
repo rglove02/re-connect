@@ -10,6 +10,7 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
+// A stateful widget that represents the settings page of the app, providing options for notifications, privacy policy, terms of service, support, and account data deletion.
 class _SettingsPageState extends State<SettingsPage> {
   void _openPolicy(String title, String body) {
     Navigator.push(
@@ -81,6 +82,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  // A private method that shows a confirmation dialog for deleting account data. If confirmed, it displays a snackbar indicating that the deletion request has been made.
   Future<void> _confirmDeleteAccountData() async {
     final confirmed = await showDialog<bool>(
       context: context,

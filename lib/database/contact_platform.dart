@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+// Enum representing different contact platforms
 enum ContactPlatform {
   call('call'),
   sms('sms'),

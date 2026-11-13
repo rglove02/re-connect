@@ -4,6 +4,7 @@ import 'phone_contacts_service.dart';
 
 export '../database/app_database.dart' show ContactEntity;
 
+// Input data for creating or updating a contact
 class ContactInput {
   const ContactInput({
       required this.name,
@@ -22,6 +23,7 @@ class ContactInput {
   final bool notificationsEnabled;
 }
 
+// Result of importing contacts from the phone
 class PhoneImportResult {
   const PhoneImportResult.success(this.count) : permissionDenied = false;
   const PhoneImportResult.denied() : count = 0, permissionDenied = true;
@@ -30,6 +32,7 @@ class PhoneImportResult {
   final bool permissionDenied;
 }
 
+// Repository for managing contacts in the database and interacting with the phone's contacts
 class ContactsRepository {
   ContactsRepository(this._db, this._phone);
 
@@ -37,7 +40,7 @@ class ContactsRepository {
   final PhoneContactsService _phone;
 
   Stream<List<ContactEntity>> watchContacts() => _db.contactsDao.watchAll();
-
+  // Add a new contact to the database
   Future<int> addContact(ContactInput input) {
     final name = _requireName(input.name);
     return _db.contactsDao.insertContact(
@@ -52,6 +55,7 @@ class ContactsRepository {
     );
   }
 
+  // Update an existing contact in the database
   Future<void> updateContact(int id, ContactInput input) {
     final name = _requireName(input.name);
     return _db.contactsDao.updateById(
@@ -68,7 +72,7 @@ class ContactsRepository {
   }
 
   Future<void> deleteContact(int id) => _db.contactsDao.deleteContact(id);
-
+  // Import contacts from the phone's contact list into the database
   Future<PhoneImportResult> importFromPhone() async {
     final granted = await _phone.requestPermission();
     if (!granted) {
@@ -80,6 +84,7 @@ class ContactsRepository {
     return PhoneImportResult.success(records.length);
   }
 
+  // Helper method to ensure the contact name is not empty
   String _requireName(String raw) {
     final name = raw.trim();
     if (name.isEmpty) {
@@ -87,7 +92,8 @@ class ContactsRepository {
     } 
     return name;
   }
-
+  
+  // Helper method to convert blank strings to null
   String? _nullIfBlank(String? value) {
     final trimmed = value?.trim();
     return (trimmed == null || trimmed.isEmpty) ? null : trimmed;

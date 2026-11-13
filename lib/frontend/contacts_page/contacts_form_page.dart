@@ -12,6 +12,7 @@ class ContactFormPage extends ConsumerStatefulWidget {
   ConsumerState<ContactFormPage> createState() => _ContactFormPageState();
 }
 
+// A stateful widget that provides a form for creating or editing a contact.
 class _ContactFormPageState extends ConsumerState<ContactFormPage> {
   static const _reminderPresets = [2, 3, 5, 7, 14, 30, 60];
 

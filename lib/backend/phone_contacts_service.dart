@@ -1,5 +1,6 @@
 import 'package:flutter_contacts/flutter_contacts.dart';
 
+// A record representing a contact from the phone's native contact list
 typedef NativeContactRecord = ({
   String nativeContactId,
   String name,
@@ -7,12 +8,13 @@ typedef NativeContactRecord = ({
   String? photoUri,
 });
 
+// Service for accessing the phone's native contacts
 class PhoneContactsService {
   const PhoneContactsService();
 
   Future<bool> requestPermission() =>
     FlutterContacts.requestPermission(readonly: true);
-
+  // Reads contacts from the phone's native contact list and returns a list of NativeContactRecord
   Future<List<NativeContactRecord>> readContacts() async {
     final all = await FlutterContacts.getContacts(
       withProperties: true,
@@ -26,7 +28,8 @@ class PhoneContactsService {
       if (name.isEmpty) {
         continue;
       }
-
+      
+      // Get the first phone number if available, otherwise null
       final phone = c.phones.isEmpty ? null : c.phones.first.number.trim();
       records.add((
         nativeContactId: c.id,

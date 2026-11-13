@@ -21,7 +21,7 @@ class PolicyPage extends StatelessWidget {
   }
 }
 
-// --- Content constants, kept in one place for easy editing ---
+// --- Content constants, kept in one place for easy editing of the privacy policy and terms of service. ---
 
 const String privacyPolicyBody = '''
 Last updated: October 2026

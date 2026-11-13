@@ -4,6 +4,7 @@ import '../tables/contacts.dart';
 
 part 'contacts_dao.g.dart';
 
+// Data Access Object (DAO) for the Contacts table
 @DriftAccessor(tables: [Contacts])
 class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin {
   ContactsDao(super.db);
@@ -29,6 +30,7 @@ class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin 
   Future<int> deleteContact(int id) =>
     (delete(contacts)..where((c) => c.id.equals(id))).go();
 
+  // Deletes all contacts from the database
   Future<void> upsertFromNative({
     required String nativeContactId,
     required String name,
@@ -53,6 +55,7 @@ class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin 
     );
   }
 
+  // Performs a transaction to upsert multiple contacts from native records
   Future<void> upsertManyFromNative(
     List<({String nativeContactId, String name, String? phoneNumber, String? photoUri})> items,
   ) {

@@ -8,6 +8,7 @@ final interactionsRepositoryProvider = Provider<InteractionsRepository>(
   (ref) => InMemoryInteractionsRepository(),
 );
 
+// StreamProvider for watching interactions for a specific contact
 final contactInteractionsProvider =
     StreamProvider.autoDispose.family<List<Interaction>, int>(
   (ref, contactId) =>

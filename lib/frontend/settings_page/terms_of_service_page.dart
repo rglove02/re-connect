@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+// A stateless widget that represents the Terms of Service page of the app, displaying the terms and conditions for using the application.
 class TermsOfServicePage extends StatelessWidget {
   const TermsOfServicePage({super.key});
 
@@ -92,6 +93,7 @@ class TermsOfServicePage extends StatelessWidget {
   }
 }
 
+// A private widget that represents a section of the Terms of Service, displaying a heading and corresponding body text.
 class _Section extends StatelessWidget {
   final String heading;
   final String body;

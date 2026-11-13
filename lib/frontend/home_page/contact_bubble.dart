@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/contact.dart';
 
+// A widget that displays a contact's initials in a circular bubble, with optional tap handling and outline color.
 class ContactBubble extends StatelessWidget {
   final Contact contact;
   final double size;

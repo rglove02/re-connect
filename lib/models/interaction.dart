@@ -14,6 +14,7 @@ enum InteractionType {
   final IconData icon;
 }
 
+// interactions between user and contacts, such as phone calls, texts, social media interactions, or in-person meetings.
 class Interaction {
   const Interaction({
     required this.id,

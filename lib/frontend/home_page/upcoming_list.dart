@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/reminder.dart';
 
+// A widget that displays a list of upcoming reminders, allowing for interaction with each reminder.
 class UpcomingList extends StatelessWidget {
   final List<Reminder> reminders;
   final void Function(Reminder reminder)? onReminderTapped;
@@ -45,6 +46,7 @@ class UpcomingList extends StatelessWidget {
   }
 }
 
+// A private widget that represents a single reminder tile in the UpcomingList, displaying the reminder's details and handling tap interactions.
 class _ReminderTile extends StatelessWidget {
   final Reminder reminder;
   final VoidCallback? onTap;

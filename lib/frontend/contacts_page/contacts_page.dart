@@ -16,6 +16,7 @@ class ContactsPage extends ConsumerStatefulWidget {
   ConsumerState<ContactsPage> createState() => _ContactsPageState();
 }
 
+// The state for the ContactsPage widget, managing the import state and menu visibility.
 class _ContactsPageState extends ConsumerState<ContactsPage> {
   bool _importing = false;
   bool _menuOpen = false;
@@ -35,6 +36,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     );
   }
 
+  // Confirms with the user before deleting a contact, returning true if confirmed.
   Future<bool> _confirmDeleteContact(ContactEntity contact) async {
     final result = await showDialog<bool>(
       context: context,
@@ -62,6 +64,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     return result == true;
   }
 
+  // Initiates the import of contacts from the phone, updating the UI state accordingly.
   Future<void> _importFromPhone() async {
     setState(() => _importing = true);
     String message;
@@ -141,6 +144,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
       );
     }
 
+    // Builds the list of contacts, displaying an empty state if there are no contacts.
     Widget _buildList(List<ContactEntity> contacts) {
       if (contacts.isEmpty) {
         return _EmptyState(onImport: _importFromPhone, onAdd: _openForm);
@@ -249,6 +253,7 @@ class _AddSpeedDial extends StatelessWidget {
   }
 }
 
+// A widget that displays an empty state when there are no contacts, with options to import or add a contact.
 class _Option extends StatelessWidget {
   const _Option({
     required this.visible,
@@ -306,6 +311,7 @@ class _Option extends StatelessWidget {
   }
 }
 
+// A widget that displays an empty state when there are no contacts, with options to import or add a contact.
 class _EmptyState extends StatelessWidget {
     const _EmptyState({required this.onImport, required this.onAdd});
 
