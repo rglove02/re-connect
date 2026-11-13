@@ -3,6 +3,7 @@ import '../contact_platform.dart';
 
 @DataClassName('ContactEntity')
 @TableIndex(name: 'idx_contacts_native_id', unique: true, columns: {#nativeContactId})
+// Definition of the Contacts table in the database
 class Contacts extends Table {
 
   @override

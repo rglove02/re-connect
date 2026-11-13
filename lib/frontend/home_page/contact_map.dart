@@ -4,6 +4,7 @@ import '../../models/contact.dart';
 import 'contact_bubble.dart';
 import 'contact_layout.dart';
 
+// A widget that displays a map of contacts as floating bubbles, allowing for interaction and dynamic layout.
 class ContactMap extends StatefulWidget {
   final List<Contact> contacts;
   final void Function(Contact contact)? onContactTapped;
@@ -23,6 +24,7 @@ class ContactMap extends StatefulWidget {
   State<ContactMap> createState() => _ContactMapState();
 }  
 
+// The state for the ContactMap widget, managing the transformation and floating animation of contact bubbles.
 class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateMixin {
   final _transform = TransformationController();
   Size? _centeredFor;
@@ -38,6 +40,7 @@ class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateM
     );
   }
 
+  // Ensures that the floating animation is paused when animations are disabled in the system settings.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -63,6 +66,7 @@ class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateM
     _transform.value = Matrix4.translationValues(-dx, -dy, 0);
   }
 
+  // Returns a widget that positions a contact bubble at a given spot with a floating effect based on time.
   Widget _floatingBubble(Contact contact, Offset spot, double t, Widget bubble) {
     final drift = floatOffset(contact.id, t, ContactMap.floatDistance);
     return Positioned(
@@ -72,6 +76,7 @@ class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateM
     );
   }
 
+  // Builds the widget tree for the ContactMap, including layout calculations and interactive viewer setup.
   @override
   Widget build (BuildContext context) {
     return LayoutBuilder(

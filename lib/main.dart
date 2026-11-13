@@ -7,6 +7,7 @@ void main() {
   runApp(const ProviderScope(child: MyApp()));
 }
 
+// The main application widget that sets up the MaterialApp and provides the navigation bar as the home page.oject
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 

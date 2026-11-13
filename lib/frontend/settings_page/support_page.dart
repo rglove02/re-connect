@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+//  A stateless widget that represents the support page of the app, providing users with contact options and frequently asked questions.
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
 

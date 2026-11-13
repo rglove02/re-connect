@@ -6,6 +6,7 @@ import 'tables/contacts.dart';
 
 part 'app_database.g.dart';
 
+// Main database class for the application
 @DriftDatabase(tables: [Contacts], daos: [ContactsDao])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])

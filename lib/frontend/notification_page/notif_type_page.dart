@@ -8,6 +8,7 @@ class NotifTypePage extends StatefulWidget {
   State<NotifTypePage> createState() => _NotifTypePageState();
 }
 
+// A stateful widget that represents the notification settings page, allowing users to enable or disable push notifications and navigate to advanced notification settings.
 class _NotifTypePageState extends State<NotifTypePage> {
   bool _pushEnabled = true;
 

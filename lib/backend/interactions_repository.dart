@@ -14,6 +14,7 @@ abstract class InteractionsRepository {
   });
 }
 
+/// In-memory implementation of 'InteractionsRepository' for testing and development purposes.
 class InMemoryInteractionsRepository implements InteractionsRepository {
   InMemoryInteractionsRepository() : _items = [..._seed()] {
     _nextId = _items.fold<int>(0, (m, i) => i.id > m ? i.id : m) + 1;
@@ -24,6 +25,7 @@ class InMemoryInteractionsRepository implements InteractionsRepository {
   final _controller = StreamController<void>.broadcast();
 
   @override
+  // Emits interactions for contactId, newest first.
   Stream<List<Interaction>> watchForContact(int contactId) async* {
     yield _forContact(contactId);
     await for (final _ in _controller.stream) {
@@ -32,6 +34,7 @@ class InMemoryInteractionsRepository implements InteractionsRepository {
   }
 
   @override
+  // Logs a new interaction for a specific contact.
   Future<void> log({
     required int contactId,
     required InteractionType type,

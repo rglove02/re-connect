@@ -12,6 +12,7 @@ class NavBar extends StatefulWidget {
   State<NavBar> createState() => _NavBarState();
 }
 
+// A stateful widget that represents the navigation bar of the app, allowing users to switch between the Home, Contacts, and Settings pages.
 class _NavBarState extends State<NavBar> {
   int _currentIndex = 0;
 
@@ -22,6 +23,7 @@ class _NavBarState extends State<NavBar> {
   ];
 
   @override
+  // Builds the widget tree for the NavBar, including an IndexedStack for page navigation and a NavigationBar for user interaction.
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(

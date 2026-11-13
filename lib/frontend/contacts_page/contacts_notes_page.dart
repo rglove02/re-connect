@@ -20,6 +20,7 @@ class ContactNotesPage extends ConsumerStatefulWidget {
       _ContactNotesPageState();
 }
 
+// A stateful widget that provides a form for editing the notes of an existing contact.
 class _ContactNotesPageState extends ConsumerState<ContactNotesPage> {
   final _formKey = GlobalKey<FormState>();
 

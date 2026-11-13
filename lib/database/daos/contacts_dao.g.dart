@@ -8,6 +8,7 @@ mixin _$ContactsDaoMixin on DatabaseAccessor<AppDatabase> {
   ContactsDaoManager get managers => ContactsDaoManager(this);
 }
 
+// Data Access Object (DAO) manager for the Contacts table
 class ContactsDaoManager {
   final _$ContactsDaoMixin _db;
   ContactsDaoManager(this._db);

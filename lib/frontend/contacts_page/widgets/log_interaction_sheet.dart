@@ -19,6 +19,7 @@ Future<void> showLogInteractionSheet(
   );
 }
 
+// A bottom sheet that allows the user to log an interaction with a contact.
 class _LogInteractionSheet extends ConsumerStatefulWidget {
   const _LogInteractionSheet({required this.contact});
 
@@ -29,6 +30,7 @@ class _LogInteractionSheet extends ConsumerStatefulWidget {
       _LogInteractionSheetState();
 }
 
+// The state for the _LogInteractionSheet widget, managing the interaction type, note, and saving state.
 class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
   InteractionType? _type;
   final _note = TextEditingController();
