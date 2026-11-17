@@ -149,6 +149,8 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
         ),
         body: Form(
           key: _formKey,
+          // Validates fields as soon as the user interacts with them
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -161,7 +163,12 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   border: const OutlineInputBorder(),
                   helperText: fromPhone ? "Imported from your phone. Re-importing will refresh the name and number" : null, helperMaxLines: 2
                 ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter a name' : null,
+                validator: (v){
+                  if (v == null || v.trim().isEmpty) {
+                    return 'Please enter a name';
+                  }
+                  return null;
+                }
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -172,6 +179,17 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   labelText: 'Phone number',
                   border: OutlineInputBorder()
                 ),
+                // Validates that the phone number contains at least 3 digits
+                validator: (v){
+                  final digitsOnly = v?.replaceAll(RegExp(r'\D'), '');
+                  if (digitsOnly == null) {
+                    return null;
+                  }
+                  if (digitsOnly.length < 3) {
+                    return 'Please enter a valid phone number';
+                  }
+                  return null;
+                }
               ),
               const SizedBox(height: 16),
               TextFormField(
