@@ -180,16 +180,22 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   border: OutlineInputBorder()
                 ),
                 // Validates that the phone number contains at least 3 digits
-                validator: (v){
-                  final digitsOnly = v?.replaceAll(RegExp(r'\D'), '');
-                  if (digitsOnly == null) {
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
                     return null;
                   }
+
+                  final digitsOnly = v.replaceAll(RegExp(r'\D'), '');
+                  if (!RegExp(r'^[+0-9()\s-]+$').hasMatch(v.trim())) {
+                    return 'Please enter a valid phone number';
+                  }
+
                   if (digitsOnly.length < 3) {
                     return 'Please enter a valid phone number';
                   }
+
                   return null;
-                }
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(
