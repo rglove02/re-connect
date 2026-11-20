@@ -1,0 +1,24 @@
+import 'package:flutter/material.dart';
+
+class AppColors {
+  static const mint = Color(0xFFD7EBD6);
+  static const green = Color(0xFF6CB46A);
+  static const dark = Color(0xFF122211);
+  static const pink = Color(0xFFF1D0D3);
+  static const background = Color(0xFFF0F5F0);
+}
+
+final ThemeData appTheme = ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(seedColor: AppColors.green).copyWith(
+    primary: AppColors.green,
+    onPrimary: AppColors.dark,
+    secondaryContainer: AppColors.mint,
+    onSecondaryContainer: AppColors.dark,
+    tertiaryContainer: AppColors.pink,
+    onTertiaryContainer: AppColors.dark,
+    surface: AppColors.background,
+    onSurface: AppColors.dark,
+    outline: AppColors.dark,
+  ),
+);
