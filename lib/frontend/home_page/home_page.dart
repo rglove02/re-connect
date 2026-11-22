@@ -38,11 +38,10 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: const HomeHeader(),
       body: SafeArea(
         child: Column(
           children: [
-            // HEADER
-            const HomeHeader(),
 
             // MAP: floating contact bubbles
             Expanded(

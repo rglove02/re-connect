@@ -10,6 +10,7 @@ class AppColors {
 
 final ThemeData appTheme = ThemeData(
   useMaterial3: true,
+  fontFamily: 'Figtree',
   colorScheme: ColorScheme.fromSeed(seedColor: AppColors.green).copyWith(
     primary: AppColors.green,
     onPrimary: AppColors.dark,
