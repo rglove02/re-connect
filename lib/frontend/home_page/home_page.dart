@@ -7,6 +7,7 @@ import 'mock_reminders.dart';
 import 'upcoming_list.dart';
 import 'home_header.dart';
 import 'mock_tags.dart';
+import 'edge_fade.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -45,24 +46,26 @@ class _HomePageState extends State<HomePage> {
 
             // MAP: floating contact bubbles
             Expanded(
-              child: ContactMap(
-                contacts: mockContacts,
-                onContactTapped: _onBubbleTapped,
-                tagColors: mockTagColors,
+              child:EdgeFade(
+                child: ContactMap(
+                  contacts: mockContacts,
+                  onContactTapped: _onBubbleTapped,
+                  tagColors: mockTagColors,
+                ),
               ),
             ),
 
-            Divider(
-              height: 2,
-              thickness: 2,
-              indent: 40,
-              endIndent: 40,
-              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-            ),
+            // Divider(
+            //   height: 2,
+            //   thickness: 2,
+            //   indent: 40,
+            //   endIndent: 40,
+            //   color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+            // ),
 
             // UPCOMING REMINDERS
             SizedBox(
-              height: 220,
+              height: 240,
               child: UpcomingList(
                 reminders: mockReminders,
                 onReminderTapped: _onReminderTapped,

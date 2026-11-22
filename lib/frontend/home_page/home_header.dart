@@ -21,9 +21,6 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleSpacing: 16,
-      titleTextStyle: theme.textTheme.headlineSmall?.copyWith(
-        color: colors.onSurface,
-      ),
       title: Row(
         children: [
           SvgPicture.asset(
@@ -32,7 +29,11 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
             excludeFromSemantics: true,
           ),
           const SizedBox(width: 12),
-          const Text('re:Connect'),
+          SvgPicture.asset(
+            'assets/images/wordmark.svg',
+            height: 19,
+            semanticsLabel: 'Re:Connect',
+          ),
         ],
       ),
     );
