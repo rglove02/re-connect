@@ -57,24 +57,24 @@ class _ReminderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isBirthday = reminder.type == ReminderType.birthday;
     final colors = Theme.of(context).colorScheme;
-    final background = isBirthday ? colors.tertiaryContainer : colors.secondaryContainer;
-    final foreground = isBirthday ? colors.onTertiaryContainer : colors.onSecondaryContainer;
+    final outline = isBirthday ? colors.tertiary : colors.secondary;
     final date = MaterialLocalizations.of(context).formatShortMonthDay(reminder.date);
 
-    return Card.filled(
-      color: background,
+    return Card.outlined(
       margin: const EdgeInsets.symmetric(vertical: 4),
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: outline, width: 2),
+      ),
       child: ListTile(
         dense: true,
-        iconColor: foreground,
-        textColor: foreground,
         leading: Icon(isBirthday ? Icons.cake_outlined : Icons.phone_in_talk_outlined),
         title: Text(
           isBirthday
             ? "${reminder.contactName}'s birthday!"
             : 'Reach out to ${reminder.contactName}',
-          maxLines :1,
+          maxLines : 1,
           overflow: TextOverflow.ellipsis,
         ),
         trailing: Text(date),

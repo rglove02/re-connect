@@ -4,27 +4,34 @@ import 'package:flutter_svg/flutter_svg.dart';
 class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
   const HomeHeader({super.key});
 
+  static const double _height = 72;
+
   @override 
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(_height);
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return AppBar(
+      toolbarHeight: _height,
       backgroundColor: colors.surface,
       foregroundColor: colors.onSurface,
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleSpacing: 16,
+      titleTextStyle: theme.textTheme.headlineSmall?.copyWith(
+        color: colors.onSurface,
+      ),
       title: Row(
         children: [
           SvgPicture.asset(
             'assets/images/logo.svg',
-            height: 32,
+            height: 44,
             excludeFromSemantics: true,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           const Text('re:Connect'),
         ],
       ),
