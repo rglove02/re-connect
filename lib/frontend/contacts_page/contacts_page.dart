@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:re_connect/backend/contacts_providers.dart';
+import '../../backend/contact_search.dart';
 import '../../backend/contacts_repository.dart';
 import 'contacts_form_page.dart';
 import 'widgets/contact_tile.dart';
@@ -19,6 +20,21 @@ class ContactsPage extends ConsumerStatefulWidget {
 class _ContactsPageState extends ConsumerState<ContactsPage> {
   bool _importing = false;
   bool _menuOpen = false;
+
+  final _searchController = TextEditingController();
+
+  String _query = '';   // The current search text
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() { //clears the query
+    _searchController.clear();
+    setState(() => _query = '');
+  }
 
   void _toggleMenu() => setState(() => _menuOpen = !_menuOpen);
 
@@ -108,12 +124,23 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
             children: [
               Column(
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: SearchBar(
-                      hintText: 'Search contacts',
-                      leading: Icon(Icons.search),
-                      elevation: WidgetStatePropertyAll(0),
+                      controller: _searchController,
+                      hintText: 'Search by name or phone number',
+                      leading: const Icon(Icons.search),
+                      elevation: const WidgetStatePropertyAll(0),
+                      onChanged: (value) => setState(() => _query = value),
+                      // Only show the clear button when there's text.
+                      trailing: [
+                        if (_query.isNotEmpty)
+                          IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close),
+                            onPressed: _clearSearch,
+                          ),
+                      ],
                     )
                   ),
 
@@ -146,11 +173,17 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
         return _EmptyState(onImport: _importFromPhone, onAdd: _openForm);
       }
 
+      final visible = searchContacts(contacts, _query);
+      if (visible.isEmpty) {
+        return _NoResults(query: _query.trim());
+      }
+
       return ListView.builder(
-        padding: EdgeInsets.only(bottom: 96),
-        itemCount: contacts.length,
+        padding: const EdgeInsets.only(bottom: 96),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        itemCount: visible.length,
         itemBuilder: (context, i) {
-          final contact = contacts[i];
+          final contact = visible[i];
           return Dismissible(
             key: ValueKey(contact.id),
             direction: DismissDirection.endToStart,
@@ -300,6 +333,38 @@ class _Option extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when contacts exist but none match the search. Separate from _EmptyState
+class _NoResults extends StatelessWidget {
+  const _NoResults({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.search_off, size: 48),
+            const SizedBox(height: 12),
+            Text(
+              'No results',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'No contacts match "$query".',
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );
