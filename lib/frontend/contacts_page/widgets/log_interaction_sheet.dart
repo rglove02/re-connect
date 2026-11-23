@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../backend/contacts_repository.dart';
 import '../../../backend/interactions_providers.dart';
@@ -36,12 +37,31 @@ class _LogInteractionSheet extends ConsumerStatefulWidget {
 class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
   InteractionType? _type;
   final _note = TextEditingController();
+  DateTime _date = DateUtils.dateOnly(DateTime.now());
   bool _saving = false;
 
   @override
   void dispose() {
     _note.dispose();
     super.dispose();
+  }
+
+//Allow user to pick date if they want to.
+  Future<void> _pickDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2000),
+      lastDate: today,
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  // Today keeps the exact current time; a past day uses the current time-of-day
+  DateTime get _occurredAt {
+    final now = DateTime.now();
+    return DateTime(_date.year, _date.month, _date.day, now.hour, now.minute);
   }
 
   bool get _canSave => _type != null && !_saving;
@@ -59,7 +79,12 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
     try {
       await ref
           .read(interactionsRepositoryProvider)
-          .log(contactId: widget.contact.id, type: type, note: _note.text);
+          .log(
+            contactId: widget.contact.id,
+            type: type,
+            note: _note.text,
+            occurredAt: _occurredAt,
+          );
       unawaited(ref.read(reminderSchedulerProvider).sync());
       navigator.pop();
       messenger.showSnackBar(
@@ -116,6 +141,16 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
                                 setState(() => _type = selected ? type : null),
                     ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _pickDate,
+                icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                label: Text(
+                  DateUtils.isSameDay(_date, DateTime.now())
+                      ? 'Today'
+                      : DateFormat('d MMM yyyy').format(_date),
+                ),
               ),
               const SizedBox(height: 20),
               TextField(
