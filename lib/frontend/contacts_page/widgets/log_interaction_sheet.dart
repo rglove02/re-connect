@@ -39,6 +39,7 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
   final _note = TextEditingController();
   DateTime _date = DateUtils.dateOnly(DateTime.now());
   bool _saving = false;
+  bool _showTypeError = false;
 
   @override
   void dispose() {
@@ -64,11 +65,12 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
     return DateTime(_date.year, _date.month, _date.day, now.hour, now.minute);
   }
 
-  bool get _canSave => _type != null && !_saving;
-
   Future<void> _save() async {
     final type = _type;
-    if (type == null) return;
+    if (type == null) {
+      setState(() => _showTypeError = true);
+      return;
+    }
 
     setState(() => _saving = true);
 
@@ -124,9 +126,15 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
                 style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 20),
-              Text('How did you connect?', style: theme.textTheme.titleSmall),
+              Center(
+                child: Text(
+                  'How did you connect?',
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
               const SizedBox(height: 8),
               Wrap(
+                alignment: WrapAlignment.center,
                 spacing: 8,
                 runSpacing: 8,
                 children: [
@@ -137,19 +145,42 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
                       selected: _type == type,
                       onSelected: _saving
                           ? null
-                          : (selected) =>
-                                setState(() => _type = selected ? type : null),
+                          : (selected) => setState(() {
+                              _type = selected ? type : null;
+                              if (selected) _showTypeError = false;
+                            }),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _saving ? null : _pickDate,
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(
-                  DateUtils.isSameDay(_date, DateTime.now())
-                      ? 'Today'
-                      : DateFormat('d MMM yyyy').format(_date),
+              if (_showTypeError)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Center(
+                    child: Text(
+                      'Please select how you connected.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 20),
+              Center(
+                child: Text(
+                  'When did this happen?',
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: OutlinedButton.icon(
+                  onPressed: _saving ? null : _pickDate,
+                  icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                  label: Text(
+                    DateUtils.isSameDay(_date, DateTime.now())
+                        ? 'Today'
+                        : DateFormat('d MMM yyyy').format(_date),
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -168,7 +199,7 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
               ),
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: _canSave ? _save : null,
+                onPressed: _saving ? null : _save,
                 child: _saving
                     ? const SizedBox(
                         width: 20,
