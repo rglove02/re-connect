@@ -3,6 +3,7 @@ import '../database/app_database.dart';
 import 'phone_contacts_service.dart';
 
 export '../database/app_database.dart' show ContactEntity;
+export 'phone_contacts_service.dart' show NativeContactRecord;
 
 // Input data for creating or updating a contact
 class ContactInput {
@@ -21,15 +22,6 @@ class ContactInput {
   final String notes;
   final int reminderFrequencyDays;
   final bool notificationsEnabled;
-}
-
-// Result of importing contacts from the phone
-class PhoneImportResult {
-  const PhoneImportResult.success(this.count) : permissionDenied = false;
-  const PhoneImportResult.denied() : count = 0, permissionDenied = true;
-
-  final int count;
-  final bool permissionDenied;
 }
 
 // Repository for managing contacts in the database and interacting with the phone's contacts
@@ -72,16 +64,22 @@ class ContactsRepository {
   }
 
   Future<void> deleteContact(int id) => _db.contactsDao.deleteContact(id);
-  // Import contacts from the phone's contact list into the database
-  Future<PhoneImportResult> importFromPhone() async {
+
+  //asking permission and read the phone's contacts WITHOUT saving them.
+  // Returns null if permission was denied
+  Future<List<NativeContactRecord>?> loadPhoneContacts() async {
     final granted = await _phone.requestPermission();
-    if (!granted) {
-      return const PhoneImportResult.denied();
-    }
-    
-    final records = await _phone.readContacts();
-    await _db.contactsDao.upsertManyFromNative(records);
-    return PhoneImportResult.success(records.length);
+    if (!granted) return null;
+    return _phone.readContacts();
+  }
+
+  // Native ids of phone contacts that are already saved in the app.
+  Future<Set<String>> importedNativeIds() => _db.contactsDao.importedNativeIds();
+
+  //importing: save only the contacts the user selected. Returns how many were saved.
+  Future<int> importSelected(List<NativeContactRecord> chosen) async {
+    await _db.contactsDao.upsertManyFromNative(chosen);
+    return chosen.length;
   }
 
   // Helper method to ensure the contact name is not empty
