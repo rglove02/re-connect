@@ -80,12 +80,6 @@ class TermsOfServicePage extends StatelessWidget {
                   'of the app after changes take effect constitutes acceptance '
                   'of the revised terms.',
             ),
-            _Section(
-              heading: '9. Contact',
-              body:
-                  'Questions about these terms? Contact us at '
-                  'legal@example.com.',
-            ),
           ],
         ),
       ),

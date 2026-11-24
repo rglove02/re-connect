@@ -41,8 +41,6 @@ We retain your data for as long as your account is active, or as needed to compl
 5. Your Rights
 You may request access to, correction of, or deletion of your personal data at any time through the Settings page.
 
-6. Contact
-For privacy questions, contact privacy@example.com.
 ''';
 
 const String termsOfServiceBody = '''
@@ -66,6 +64,4 @@ We may suspend or terminate your access if you violate these terms.
 6. Disclaimer
 The app is provided "as is" without warranties of any kind.
 
-7. Contact
-For questions about these terms, contact legal@example.com.
 ''';
