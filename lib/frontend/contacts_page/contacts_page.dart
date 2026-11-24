@@ -22,6 +22,8 @@ class ContactsPage extends ConsumerStatefulWidget {
 class _ContactsPageState extends ConsumerState<ContactsPage> {
   bool _importing = false;
   bool _menuOpen = false;
+  // Stores the currently selected relationship filter
+  String? _selectedRelationship;
 
   final _searchController = TextEditingController();
 
@@ -124,6 +126,13 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     Widget build(BuildContext context) {
       final contactsAsync = ref.watch(contactsProvider);
 
+      final relationshipTags = ref.watch(relationshipTagsProvider);
+
+      // Show all contacts if the selected relationship no longer exists
+      final selectedRelationship = relationshipTags.any(
+        (tag) => tag.toLowerCase() == _selectedRelationship,
+      ) ? _selectedRelationship : null;
+
       return Scaffold(
         appBar: AppBar(
           title: const Text('Contacts'),
@@ -170,9 +179,44 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
                     )
                   ),
 
+                  // Displays the available relationship filters
+                  if (relationshipTags.isNotEmpty)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          ChoiceChip(
+                            label: const Text('All'),
+                            selected: selectedRelationship == null,
+                            onSelected: (_) {
+                              setState(() => _selectedRelationship = null);
+                            },
+                          ),
+                          const SizedBox(width: 8),
+
+                          // Creates a filter for each existing relationship tag
+                          for (final tag in relationshipTags)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(tag),
+                                selected: selectedRelationship == tag.toLowerCase(),
+                                onSelected: (selected) {
+                                  setState(() {
+                                    _selectedRelationship =
+                                        selected ? tag.toLowerCase() : null;
+                                  });
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+
                   Expanded(
                     child: contactsAsync.when(
-                      data: _buildList,
+                      data: (contacts) => _buildList(contacts, selectedRelationship),
                       loading: () => const Center(child: CircularProgressIndicator()),
                       error: (e, st) {
                         debugPrint('Failed to load contacts: $e\n$st');
@@ -198,12 +242,20 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     }
 
     // Builds the list of contacts, displaying an empty state if there are no contacts.
-    Widget _buildList(List<ContactEntity> contacts) {
+    Widget _buildList(List<ContactEntity> contacts, String? selectedRelationship) {
       if (contacts.isEmpty) {
         return _EmptyState(onImport: _importFromPhone, onAdd: _openForm);
       }
 
-      final visible = searchContacts(contacts, _query);
+      // Filters contacts based on the selected relationship
+      final byRelationship = selectedRelationship == null
+          ? contacts
+          : contacts.where((contact) {
+              return contact.relationshipLabel.trim().toLowerCase()
+                  == selectedRelationship;
+            }).toList();
+
+      final visible = searchContacts(byRelationship, _query);
       if (visible.isEmpty) {
         return _NoResults(query: _query.trim());
       }

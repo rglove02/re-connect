@@ -148,10 +148,75 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     }
   }
 
+  // Allows the user to create a new relationship type
+  Future<void> _createRelationship() async {
+    String newRelationship = '';
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('New relationship'),
+        content: TextFormField(
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Relationship name',
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (value) {
+            newRelationship = value.trim();
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (newRelationship.isNotEmpty) {
+                Navigator.pop(context, newRelationship);
+              }
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && mounted) {
+      final tags = ref.read(relationshipTagsProvider);
+
+      // Reuses an existing tag if the relationship already exists
+      final relationship = tags.firstWhere(
+        (tag) => tag.toLowerCase() == result.toLowerCase(),
+        orElse: () => result,
+      );
+
+      setState(() {
+        _label.text = relationship;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final fromPhone = widget.existing?.nativeContactId != null;
     final reminderOptions = {...ReminderInterval.presets, _intervalMinutes}.toList()..sort();
+
+    final relationshipTags = ref.watch(relationshipTagsProvider);
+    // Includes the current relationship even if it has not been saved yet
+    final availableTags = <String, String>{
+      for (final tag in relationshipTags)
+        tag.toLowerCase(): tag,
+    };
+
+    if (_label.text.trim().isNotEmpty) {
+      availableTags.putIfAbsent(
+        _label.text.trim().toLowerCase(),
+        () => _label.text.trim(),
+      );
+    }
 
     return PopScope(
       canPop: _allowPop || (!_saving && !_hasUnsavedChanges),
@@ -215,16 +280,46 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                 },
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _label,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
+              
+              DropdownButtonFormField<String>(
+                key: ValueKey(_label.text.trim().toLowerCase()),
+                initialValue: _label.text.trim().toLowerCase(),
+                isExpanded: true,
+
                 decoration: const InputDecoration(
                   labelText: 'Relationship',
-                  hintText: 'Friend, sister, coworker',
-                  border: OutlineInputBorder()
+                  border: OutlineInputBorder(),
                 ),
+                items: [
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text('No relationship'),
+                  ),
+
+                  // Displays existing relationship tags
+                  for (final entry in availableTags.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
+
+                  const DropdownMenuItem(
+                    value: null,
+                    child: Text('+ Create new relationship'),
+                  ),
+                ],
+                
+                onChanged: (value) {
+                  if (value == null) {
+                    _createRelationship();
+                  } else {
+                    setState(() {
+                      _label.text = availableTags[value] ?? '';
+                    });
+                  }
+                },
               ),
+
               const SizedBox(height: 24),
 
               SwitchListTile(

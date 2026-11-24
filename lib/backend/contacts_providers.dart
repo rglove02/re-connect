@@ -23,3 +23,24 @@ final contactsRepositoryProvider = Provider<ContactsRepository>((ref) =>
 // StreamProvider for watching contacts
 final contactsProvider = StreamProvider.autoDispose<List<ContactEntity>>((ref) => ref.watch(contactsRepositoryProvider).watchContacts(),
 );
+
+// Provider for generating unique relationship tags from saved contacts
+final relationshipTagsProvider = Provider.autoDispose<List<String>>((ref) {
+  final contacts = ref.watch(contactsProvider).asData?.value ?? [];
+
+  final tags = <String, String>{};
+
+  for (final contact in contacts) {
+    final label = contact.relationshipLabel.trim();
+
+    if (label.isNotEmpty) {
+      tags.putIfAbsent(
+        label.toLowerCase(),
+        () => label[0].toUpperCase() + label.substring(1).toLowerCase(),
+      );
+    }
+  }
+
+  return tags.values.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+});
