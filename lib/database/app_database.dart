@@ -19,11 +19,69 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 're_connect'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
+
+  // Independent relationship types, including types with no contacts.
+  Future<void> _createRelationshipTypes() async {
+    await customStatement('CREATE TABLE IF NOT EXISTS relationship_types (name TEXT PRIMARY KEY COLLATE NOCASE, days INTEGER NOT NULL CHECK(days > 0))');
+    for (final entry in {'Family': 7, 'Friend': 14, 'Acquaintance': 30, 'Colleague': 14}.entries) {
+      await customStatement('INSERT OR IGNORE INTO relationship_types VALUES (?, ?)', [entry.key, entry.value]);
+    }
+    await customStatement("INSERT OR IGNORE INTO relationship_types SELECT trim(relationship_label), 14 FROM contacts WHERE trim(relationship_label) <> ''");
+  }
+
+  Future<Map<String, int>> loadRelationshipTypes() async {
+    final rows = await customSelect('SELECT name, days FROM relationship_types ORDER BY name COLLATE NOCASE').get();
+    return {for (final row in rows) row.read<String>('name'): row.read<int>('days')};
+  }
+
+  Future<void> createRelationshipType(String name, int days) =>
+      customStatement('INSERT OR IGNORE INTO relationship_types VALUES (?, ?)', [name.trim(), days]);
+
+  Future<void> updateRelationshipFrequency(String name, int days) =>
+      customStatement('UPDATE relationship_types SET days = ? WHERE name = ? COLLATE NOCASE', [days, name]);
+
+  // Deletes a custom relationship and removes it from assigned contacts
+  Future<void> deleteRelationshipType(String name) async {
+    const defaultTypes = [
+      'family',
+      'friend',
+      'acquaintance',
+      'colleague',
+    ];
+
+    // Prevents default relationships from being deleted
+    if (defaultTypes.contains(name.trim().toLowerCase())) {
+      return;
+    }
+
+    await transaction(() async {
+      // Removes the relationship from contacts without deleting them
+      await (update(contacts)
+            ..where((contact) =>
+                contact.relationshipLabel.lower().trim().equals(
+                  name.trim().toLowerCase(),
+                )))
+          .write(
+        const ContactsCompanion(
+          relationshipLabel: Value(''),
+        ),
+      );
+
+      // Deletes the saved relationship type
+      await customStatement(
+        'DELETE FROM relationship_types WHERE name = ? COLLATE NOCASE',
+        [name.trim()],
+      );
+    });
+  }
 
   @override // this is for how the database knows when to be created or when to persist between schema upgrades / new versions of the app
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _createRelationshipTypes();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.alterTable(
@@ -69,6 +127,10 @@ class AppDatabase extends _$AppDatabase {
         if (!await _schemaHas('idx_interactions_contact_date')) {
           await m.createIndex(idxInteractionsContactDate);
         }
+      }
+      if (from < 5) {
+        // v5: saved relationship types and their default reminder frequencies
+        await _createRelationshipTypes();
       }
     },
     beforeOpen: (details) async {

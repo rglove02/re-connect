@@ -23,24 +23,26 @@ final contactsRepositoryProvider = Provider<ContactsRepository>((ref) =>
 // StreamProvider for watching contacts
 final contactsProvider = StreamProvider.autoDispose<List<ContactEntity>>((ref) => ref.watch(contactsRepositoryProvider).watchContacts(),
 );
+// Saved relationship types and their default reminder frequencies.
+final relationshipTypesProvider = FutureProvider<Map<String, int>>((ref) =>
+    ref.watch(appDatabaseProvider).loadRelationshipTypes());
 
-// Provider for generating unique relationship tags from saved contacts
+// Default filters are always available; custom filters require a contact.
 final relationshipTagsProvider = Provider.autoDispose<List<String>>((ref) {
   final contacts = ref.watch(contactsProvider).asData?.value ?? [];
-
-  final tags = <String, String>{};
-
+  final types = ref.watch(relationshipTypesProvider).asData?.value ?? {};
+  final tags = <String, String>{
+    'family': 'Family',
+    'friend': 'Friend',
+    'acquaintance': 'Acquaintance',
+    'colleague': 'Colleague',
+  };
   for (final contact in contacts) {
     final label = contact.relationshipLabel.trim();
-
     if (label.isNotEmpty) {
-      tags.putIfAbsent(
-      label.toLowerCase(),
-      () => label[0].toUpperCase() + label.substring(1).toLowerCase(),
-    );
+      tags.putIfAbsent(label.toLowerCase(), () => types.keys.firstWhere(
+        (name) => name.toLowerCase() == label.toLowerCase(), orElse: () => label));
     }
   }
-
-  return tags.values.toList()
-    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  return tags.values.toList();
 });

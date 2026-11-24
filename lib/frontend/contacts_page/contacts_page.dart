@@ -22,8 +22,8 @@ class ContactsPage extends ConsumerStatefulWidget {
 class _ContactsPageState extends ConsumerState<ContactsPage> {
   bool _importing = false;
   bool _menuOpen = false;
-  // Stores the currently selected relationship filter
   String? _selectedRelationship;
+  bool _showAllTags = false;
 
   final _searchController = TextEditingController();
 
@@ -125,13 +125,10 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     @override
     Widget build(BuildContext context) {
       final contactsAsync = ref.watch(contactsProvider);
-
-      final relationshipTags = ref.watch(relationshipTagsProvider);
-
-      // Show all contacts if the selected relationship no longer exists
-      final selectedRelationship = relationshipTags.any(
-        (tag) => tag.toLowerCase() == _selectedRelationship,
-      ) ? _selectedRelationship : null;
+      final tags = ref.watch(relationshipTagsProvider);
+      final selected = tags.any((tag) => tag.toLowerCase() == _selectedRelationship) ? _selectedRelationship : null;
+      final customTags = tags.skip(4).toList();
+      final visibleTags = _showAllTags ? tags : tags.take(4).toList();
 
       return Scaffold(
         appBar: AppBar(
@@ -179,44 +176,33 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
                     )
                   ),
 
-                  // Displays the available relationship filters
-                  if (relationshipTags.isNotEmpty)
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
+                  if (tags.isNotEmpty)
+                    Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
+                      child: Wrap(
+                        spacing: 8,
                         children: [
-                          ChoiceChip(
-                            label: const Text('All'),
-                            selected: selectedRelationship == null,
-                            onSelected: (_) {
-                              setState(() => _selectedRelationship = null);
-                            },
-                          ),
-                          const SizedBox(width: 8),
-
-                          // Creates a filter for each existing relationship tag
-                          for (final tag in relationshipTags)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: Text(tag),
-                                selected: selectedRelationship == tag.toLowerCase(),
-                                onSelected: (selected) {
-                                  setState(() {
-                                    _selectedRelationship =
-                                        selected ? tag.toLowerCase() : null;
-                                  });
-                                },
-                              ),
+                          ChoiceChip(label: const Text('All'), selected: selected == null, onSelected: (_) => setState(() => _selectedRelationship = null)),
+                          for (final tag in visibleTags)
+                            ChoiceChip(label: Text(tag), selected: selected == tag.toLowerCase(), onSelected: (value) => setState(() => _selectedRelationship = value ? tag.toLowerCase() : null)),
+                          if (customTags.isNotEmpty)
+                            TextButton(
+                              onPressed: () => setState(() {
+                                _showAllTags = !_showAllTags;
+                                if (!_showAllTags && customTags.any(
+                                  (tag) => tag.toLowerCase() == _selectedRelationship,
+                                )) {
+                                  _selectedRelationship = null;
+                                }
+                              }),
+                              child: Text(_showAllTags ? 'Less' : 'More'),
                             ),
                         ],
                       ),
                     ),
-
                   Expanded(
                     child: contactsAsync.when(
-                      data: (contacts) => _buildList(contacts, selectedRelationship),
+                      data: (contacts) => _buildList(contacts, selected),
                       loading: () => const Center(child: CircularProgressIndicator()),
                       error: (e, st) {
                         debugPrint('Failed to load contacts: $e\n$st');
@@ -243,7 +229,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
 
     // Builds the list of contacts, displaying an empty state if there are no contacts.
     Widget _buildList(List<ContactEntity> contacts, String? selectedRelationship) {
-      if (contacts.isEmpty) {
+      if (contacts.isEmpty && selectedRelationship == null) {
         return _EmptyState(onImport: _importFromPhone, onAdd: _openForm);
       }
 
@@ -254,6 +240,9 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               return contact.relationshipLabel.trim().toLowerCase()
                   == selectedRelationship;
             }).toList();
+      if (byRelationship.isEmpty) {
+        return const Center(child: Text('No contacts in this relationship'));
+      }
 
       final visible = searchContacts(byRelationship, _query);
       if (visible.isEmpty) {
