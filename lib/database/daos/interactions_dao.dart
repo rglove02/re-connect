@@ -28,6 +28,10 @@ class InteractionsDao extends DatabaseAccessor<AppDatabase>
   Future<int> insertInteraction(InteractionsCompanion entry) =>
       into(interactions).insert(entry);
 
+  // Applies [changes] to the interaction with [id]. Returns rows updated.
+  Future<int> updateById(int id, InteractionsCompanion changes) =>
+      (update(interactions)..where((i) => i.id.equals(id))).write(changes);
+
   Future<int> deleteInteraction(int id) =>
       (delete(interactions)..where((i) => i.id.equals(id))).go();
 }

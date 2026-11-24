@@ -37,6 +37,24 @@ class InteractionsRepository {
   Future<DateTime?> lastInteractionAt(int contactId) async =>
       (await _db.interactionsDao.latestForContact(contactId))?.occurredAt;
 
+  /// Edits an existing interaction. A blank [note] clears the note.
+  Future<void> update({
+    required int id,
+    required InteractionType type,
+    required DateTime occurredAt,
+    String? note,
+  }) async {
+    final trimmed = note?.trim();
+    await _db.interactionsDao.updateById(
+      id,
+      InteractionsCompanion(
+        type: Value(type),
+        occurredAt: Value(occurredAt),
+        note: Value((trimmed == null || trimmed.isEmpty) ? null : trimmed),
+      ),
+    );
+  }
+
   Interaction _toModel(InteractionEntity e) => Interaction(
     id: e.id,
     contactId: e.contactId,

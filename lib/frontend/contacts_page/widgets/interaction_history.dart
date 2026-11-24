@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../backend/interactions_providers.dart';
 import '../../../models/interaction.dart';
 import '../contacts_interactions_page.dart';
+import 'log_interaction_sheet.dart';
 
 /// Shows the [maxItems] most recent interactions for a contact, with a link
 /// to the full list when there are more.
@@ -61,6 +62,7 @@ class InteractionHistory extends ConsumerWidget {
                     InteractionDayGroup(
                       date: groups[i].key,
                       interactions: groups[i].value,
+                      contactName: contactName,
                     ),
                   ],
                   if (interactions.length > maxItems) ...[
@@ -110,10 +112,12 @@ class InteractionDayGroup extends StatelessWidget {
     super.key,
     required this.date,
     required this.interactions,
+    required this.contactName,
   });
 
   final DateTime date;
   final List<Interaction> interactions;
+  final String contactName;
 
   @override
   Widget build(BuildContext context) {
@@ -147,39 +151,52 @@ class InteractionDayGroup extends StatelessWidget {
             ),
           ),
           for (final interaction in interactions)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(interaction.type.icon, size: 16),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          interaction.type.label,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        if (interaction.note?.isNotEmpty ?? false)
+            InkWell(
+              onTap: () => showEditInteractionSheet(
+                context,
+                interaction: interaction,
+                contactName: contactName,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(interaction.type.icon, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            interaction.note!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                            interaction.type.label,
+                            style: theme.textTheme.bodySmall,
                           ),
-                      ],
+                          if (interaction.note?.isNotEmpty ?? false)
+                            Text(
+                              interaction.note!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    DateFormat.jm().format(interaction.occurredAt),
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    const SizedBox(width: 8),
+                    Text(
+                      DateFormat.jm().format(interaction.occurredAt),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 14,
                       color: theme.colorScheme.outline,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],

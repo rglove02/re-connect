@@ -14,20 +14,52 @@ Future<void> showLogInteractionSheet(
   BuildContext context,
   ContactEntity contact,
 ) {
+  return _showSheet(
+    context,
+    _LogInteractionSheet(
+      contactId: contact.id,
+      contactName: contact.name,
+    ),
+  );
+}
+
+/// Opens the same form pre-filled with [interaction], to edit it.
+Future<void> showEditInteractionSheet(
+  BuildContext context, {
+  required Interaction interaction,
+  required String contactName,
+}) {
+  return _showSheet(
+    context,
+    _LogInteractionSheet(
+      contactId: interaction.contactId,
+      contactName: contactName,
+      existing: interaction,
+    ),
+  );
+}
+
+Future<void> _showSheet(BuildContext context, Widget sheet) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (sheetContext) => _LogInteractionSheet(contact: contact),
+    builder: (_) => sheet,
   );
 }
 
-// A bottom sheet that allows the user to log an interaction with a contact.
+// A bottom sheet to log a new interaction with a contact, or edit an [existing] one.
 class _LogInteractionSheet extends ConsumerStatefulWidget {
-  const _LogInteractionSheet({required this.contact});
+  const _LogInteractionSheet({
+    required this.contactId,
+    required this.contactName,
+    this.existing,
+  });
 
-  final ContactEntity contact;
+  final int contactId;
+  final String contactName;
+  final Interaction? existing;
 
   @override
   ConsumerState<_LogInteractionSheet> createState() =>
@@ -36,11 +68,15 @@ class _LogInteractionSheet extends ConsumerStatefulWidget {
 
 // The state for the _LogInteractionSheet widget, managing the interaction type, note, and saving state.
 class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
-  InteractionType? _type;
-  final _note = TextEditingController();
-  DateTime _date = DateUtils.dateOnly(DateTime.now());
+  late InteractionType? _type = widget.existing?.type;
+  late final _note = TextEditingController(text: widget.existing?.note ?? '');
+  late DateTime _date = DateUtils.dateOnly(
+    widget.existing?.occurredAt ?? DateTime.now(),
+  );
   bool _saving = false;
   bool _showTypeError = false;
+
+  bool get _isEditing => widget.existing != null;
 
   // Speech-to-text (dictation) state.
   final SpeechToText _speech = SpeechToText();
@@ -123,10 +159,11 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
     if (picked != null) setState(() => _date = picked);
   }
 
-  // Today keeps the exact current time; a past day uses the current time-of-day
+  // New: the chosen day at the current time-of-day.
+  // Editing: the chosen day at the interaction's original time-of-day.
   DateTime get _occurredAt {
-    final now = DateTime.now();
-    return DateTime(_date.year, _date.month, _date.day, now.hour, now.minute);
+    final time = widget.existing?.occurredAt ?? DateTime.now();
+    return DateTime(_date.year, _date.month, _date.day, time.hour, time.minute);
   }
 
   Future<void> _save() async {
@@ -148,24 +185,43 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
     if (wasListening) await _speech.stop();
 
     try {
-      await ref
-          .read(interactionsRepositoryProvider)
-          .log(
-            contactId: widget.contact.id,
-            type: type,
-            note: _note.text,
-            occurredAt: _occurredAt,
-          );
+      final repo = ref.read(interactionsRepositoryProvider);
+      final existing = widget.existing;
+      if (existing == null) {
+        await repo.log(
+          contactId: widget.contactId,
+          type: type,
+          note: _note.text,
+          occurredAt: _occurredAt,
+        );
+      } else {
+        await repo.update(
+          id: existing.id,
+          type: type,
+          note: _note.text,
+          occurredAt: _occurredAt,
+        );
+      }
       unawaited(ref.read(reminderSchedulerProvider).sync());
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(content: Text('Interaction logged.')),
+        SnackBar(
+          content: Text(
+            _isEditing ? 'Interaction updated.' : 'Interaction logged.',
+          ),
+        ),
       );
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
       messenger.showSnackBar(
-        const SnackBar(content: Text("Couldn't log this interaction.")),
+        SnackBar(
+          content: Text(
+            _isEditing
+                ? "Couldn't update this interaction."
+                : "Couldn't log this interaction.",
+          ),
+        ),
       );
     }
   }
@@ -191,7 +247,9 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Log interaction with ${widget.contact.name}',
+                _isEditing
+                    ? 'Edit interaction with ${widget.contactName}'
+                    : 'Log interaction with ${widget.contactName}',
                 style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 20),
@@ -288,7 +346,7 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Save Interaction'),
+                    : Text(_isEditing ? 'Save Changes' : 'Save Interaction'),
               ),
             ],
           ),
