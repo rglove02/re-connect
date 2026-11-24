@@ -16,6 +16,8 @@ final ThemeData appTheme = ThemeData(
   colorScheme: ColorScheme.fromSeed(seedColor: AppColors.green).copyWith(
     primary: AppColors.green,
     onPrimary: AppColors.dark,
+    primaryContainer: AppColors.mint,
+    onPrimaryContainer: AppColors.dark,
     secondary: AppColors.mintDeep,
     tertiary: AppColors.pinkDeep,
     secondaryContainer: AppColors.mint,
@@ -25,5 +27,14 @@ final ThemeData appTheme = ThemeData(
     surface: AppColors.background,
     onSurface: AppColors.dark,
     outline: AppColors.dark,
+  ),
+  floatingActionButtonTheme: FloatingActionButtonThemeData(
+    backgroundColor: Colors.white,
+    foregroundColor: AppColors.dark,
+    elevation: 2,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: AppColors.mintDeep, width: 2),
+    ),
   ),
 );
