@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:re_connect/backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
 import 'contacts_form_page.dart';
+import 'contacts_import_page.dart';
 import 'widgets/contact_tile.dart';
 import 'widgets/log_interaction_sheet.dart';
 import 'contacts_details_page.dart';
@@ -67,10 +68,30 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
   // Initiates the import of contacts from the phone, updating the UI state accordingly.
   Future<void> _importFromPhone() async {
     setState(() => _importing = true);
-    String message;
+    String? message;
     try {
-      final result = await _repo.importFromPhone();
-      message = result.permissionDenied ? "Contacts permission was denied. Allow it in your phone's settings" : "Imported ${result.count} contacts from your phone."; 
+      final phoneContacts = await _repo.loadPhoneContacts();
+
+      if (!mounted) return;
+      if (phoneContacts == null) {
+        message = "Contacts permission was denied. Allow it in your phone's settings";
+      } else {
+        final importedIds = await _repo.importedNativeIds();
+        if (!mounted) return;
+        final chosen = await Navigator.push<List<NativeContactRecord>>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ContactsImportPage(
+              contacts: phoneContacts,
+              alreadyImportedIds: importedIds,
+            ),
+          ),
+        );
+        if (chosen != null && chosen.isNotEmpty) {
+          final count = await _repo.importSelected(chosen);
+          message = "Imported $count contact${count == 1 ? '' : 's'} from your phone.";
+        }
+      }
     } catch (_) {
       message = "Couldn't import contacts. Please try again";
     }
@@ -78,7 +99,9 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
       return;
     }
     setState(() => _importing = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    if (message != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
     @override
