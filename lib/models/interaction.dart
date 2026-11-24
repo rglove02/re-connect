@@ -7,7 +7,8 @@ enum InteractionType {
   text('text', 'Text', Icons.textsms_outlined),
   inPerson('in_person', 'In person', Icons.people_outline),
   email('email', 'Email', Icons.email_outlined),
-  socialMedia('social_media', 'Social media', Icons.public_outlined);
+  socialMedia('social_media', 'Social media', Icons.public_outlined),
+  other('other', 'Other', Icons.more_horiz);
 
   const InteractionType(this.storageKey, this.label, this.icon);
 

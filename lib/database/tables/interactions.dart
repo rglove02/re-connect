@@ -9,7 +9,7 @@ class InteractionTypeConverter extends TypeConverter<InteractionType, String> {
 
   @override
   InteractionType fromSql(String fromDb) =>
-      InteractionType.fromStorageKey(fromDb) ?? InteractionType.text;
+      InteractionType.fromStorageKey(fromDb) ?? InteractionType.other;
 
   @override
   String toSql(InteractionType value) => value.storageKey;

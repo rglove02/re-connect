@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../../backend/contacts_repository.dart';
 import '../../../backend/interactions_providers.dart';
@@ -41,10 +42,73 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
   bool _saving = false;
   bool _showTypeError = false;
 
+  // Speech-to-text (dictation) state.
+  final SpeechToText _speech = SpeechToText();
+  bool _speechReady = false;
+  bool _listening = false;
+  String _noteBeforeDictation = '';
+
   @override
   void dispose() {
+    _speech.cancel();
     _note.dispose();
     super.dispose();
+  }
+
+  // Starts or stops dictation. Initialising asks for the mic permission the first time.
+  Future<void> _toggleDictation() async {
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+
+    if (!_speechReady) {
+      _speechReady = await _speech.initialize(
+        onStatus: (status) {
+          // 'done' / 'notListening' fire when recognition ends on its own (silence, timeout).
+          if (mounted && (status == 'done' || status == 'notListening')) {
+            setState(() => _listening = false);
+          }
+        },
+        onError: (_) {
+          if (mounted) setState(() => _listening = false);
+        },
+      );
+      if (!mounted) return;
+      if (!_speechReady) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Voice input is unavailable. Check microphone permission.',
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
+    _noteBeforeDictation = _note.text.trim();
+    setState(() => _listening = true);
+    await _speech.listen(
+      onResult: (result) {
+        final spoken = result.recognizedWords;
+        final text = _noteBeforeDictation.isEmpty
+            ? spoken
+            : '$_noteBeforeDictation $spoken';
+        _note.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+        if (result.finalResult && mounted) {
+          setState(() => _listening = false);
+        }
+      },
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        listenMode: ListenMode.dictation,
+      ),
+    );
   }
 
 //Allow user to pick date if they want to.
@@ -72,11 +136,16 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
       return;
     }
 
-    setState(() => _saving = true);
-
-    // Capture before the sheet closes.
+    // Capture before the sheet closes (and before any await).
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+
+    final wasListening = _listening;
+    setState(() {
+      _saving = true;
+      _listening = false;
+    });
+    if (wasListening) await _speech.stop();
 
     try {
       await ref
@@ -133,24 +202,29 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final type in InteractionType.values)
-                    ChoiceChip(
-                      avatar: Icon(type.icon, size: 18),
-                      label: Text(type.label),
-                      selected: _type == type,
-                      onSelected: _saving
-                          ? null
-                          : (selected) => setState(() {
-                              _type = selected ? type : null;
-                              if (selected) _showTypeError = false;
-                            }),
-                    ),
-                ],
+              // Full width so the chips center within the sheet, not just their own box.
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  runAlignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final type in InteractionType.values)
+                      ChoiceChip(
+                        avatar: Icon(type.icon, size: 18),
+                        label: Text(type.label),
+                        selected: _type == type,
+                        onSelected: _saving
+                            ? null
+                            : (selected) => setState(() {
+                                _type = selected ? type : null;
+                                if (selected) _showTypeError = false;
+                              }),
+                      ),
+                  ],
+                ),
               ),
               if (_showTypeError)
                 Padding(
@@ -190,11 +264,19 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
                 minLines: 3,
                 maxLines: 6,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Add a note (optional)',
-                  hintText: 'You can use the keyboard microphone to dictate.',
+                  hintText: _listening
+                      ? 'Listening...'
+                      : 'Type, or tap the mic to dictate.',
                   alignLabelWithHint: true,
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    tooltip: _listening ? 'Stop dictation' : 'Dictate note',
+                    icon: Icon(_listening ? Icons.mic : Icons.mic_none),
+                    color: _listening ? theme.colorScheme.error : null,
+                    onPressed: _saving ? null : _toggleDictation,
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
