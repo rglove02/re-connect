@@ -55,14 +55,6 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
 
-            // Divider(
-            //   height: 2,
-            //   thickness: 2,
-            //   indent: 40,
-            //   endIndent: 40,
-            //   color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-            // ),
-
             // UPCOMING REMINDERS
             SizedBox(
               height: 240,
