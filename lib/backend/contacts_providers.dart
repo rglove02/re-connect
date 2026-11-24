@@ -35,9 +35,9 @@ final relationshipTagsProvider = Provider.autoDispose<List<String>>((ref) {
 
     if (label.isNotEmpty) {
       tags.putIfAbsent(
-        label.toLowerCase(),
-        () => label[0].toUpperCase() + label.substring(1).toLowerCase(),
-      );
+      label.toLowerCase(),
+      () => label[0].toUpperCase() + label.substring(1).toLowerCase(),
+    );
     }
   }
 
