@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Re-connect uses the microphone so you can dictate interaction notes.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
