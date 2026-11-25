@@ -11,6 +11,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Records what would have been scheduled.
 class FakeNotifications extends NotificationService {
   final scheduled = <List<PlannedReminder>>[];
+  final refreshTimes = <DateTime?>[];
+
+  @override
+  int get maxPending => limit;
+  int limit = 200;
 
   @override
   bool get isSupported => true;
@@ -23,7 +28,11 @@ class FakeNotifications extends NotificationService {
     List<PlannedReminder> plan, {
     List<ReminderRecord> keep = const [],
     bool exact = false,
-  }) async => scheduled.add(plan);
+    DateTime? refreshAt,
+  }) async {
+    scheduled.add(plan);
+    refreshTimes.add(refreshAt);
+  }
 }
 
 class FakeInteractions implements InteractionsRepository {
@@ -69,6 +78,43 @@ void main() {
     notificationsEnabled: true,
     createdAt: DateTime(2026, 1, 1),
   );
+
+  test('asks to open the app a day after the last reminder', () async {
+    saved = [contact(1), contact(2)];
+
+    await scheduler().sync();
+
+    final last = notifications.scheduled.single.last.fireAt;
+    expect(
+      notifications.refreshTimes.single,
+      DateTime(last.year, last.month, last.day + 1, last.hour, last.minute),
+    );
+  });
+
+  test('leaves room for the notice in the pending limit', () async {
+    saved = [for (var id = 1; id <= 30; id++) contact(id)];
+    notifications.limit = 10;
+
+    await scheduler().sync();
+
+    expect(notifications.scheduled.single, hasLength(9));
+    expect(notifications.refreshTimes.single, isNotNull);
+  });
+
+  test('no notice when there is nothing to remind about', () async {
+    await scheduler().sync();
+
+    expect(notifications.refreshTimes, [null]);
+  });
+
+  test('turning push off schedules no notice', () async {
+    saved = [contact(1)];
+    await preferences.savePushEnabled(false);
+
+    await scheduler().sync();
+
+    expect(notifications.refreshTimes, [null]);
+  });
 
   test('who was reminded is remembered on later days', () async {
     saved = [for (var id = 1; id <= 7; id++) contact(id)];

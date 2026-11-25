@@ -17,6 +17,7 @@ class NotificationService {
   static const actionCallNow = 'call_now';
   static const actionReachedOut = 'reached_out';
   static const _iosCategoryId = 'reach_out_reminder';
+  static const _refreshNoticeId = 999997;
   static const _callNowLabel = 'Call now';
   static const _reachedOutLabel = 'I already reached out';
 
@@ -188,17 +189,19 @@ class NotificationService {
 
   /// Replaces the pending notifications with [plan]. Pending ones matching
   /// [keep] are left in place. Day-based reminders are scheduled inexactly
-  /// unless [exact] is set.
+  /// unless [exact] is set. [refreshAt] is when to ask the user to open the
+  /// app, so that more reminders get scheduled.
   Future<void> replaceAll(
     List<PlannedReminder> plan, {
     List<ReminderRecord> keep = const [],
     bool exact = false,
+    DateTime? refreshAt,
   }) async {
     if (!_initialized) {
       return;
     }
 
-    final usedIds = <int>{};
+    final usedIds = <int>{_refreshNoticeId};
     if (keep.isEmpty) {
       await _plugin.cancelAllPendingNotifications();
     } else {
@@ -216,6 +219,17 @@ class NotificationService {
     }
 
     final preciseMode = await _scheduleMode();
+
+    if (refreshAt != null) {
+      try {
+        await _scheduleRefreshNotice(
+          refreshAt,
+          exact ? preciseMode : AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      } on PlatformException catch (e) {
+        debugPrint('Could not schedule the refresh notice: $e');
+      }
+    }
 
     for (final reminder in plan) {
       final id = _uniqueId(reminder, usedIds);
@@ -253,6 +267,18 @@ class NotificationService {
     );
   }
 
+  // Has no payload or action buttons, so tapping it just opens the app.
+  Future<void> _scheduleRefreshNotice(DateTime at, AndroidScheduleMode mode) {
+    return _plugin.zonedSchedule(
+      id: _refreshNoticeId,
+      title: 'Keep your reminders coming',
+      body: 'Open RE:Connect to schedule your next reminders.',
+      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      notificationDetails: _refreshNoticeDetails,
+      androidScheduleMode: mode,
+    );
+  }
+
   Future<AndroidScheduleMode> _scheduleMode() async {
     if (!_isAndroid) {
       return AndroidScheduleMode.exactAllowWhileIdle;
@@ -261,6 +287,24 @@ class NotificationService {
     final canExact = await _android?.canScheduleExactNotifications() ?? false;
     return canExact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
   }
+
+  static const _refreshNoticeDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      _channelId,
+      'Reach-out reminders',
+      channelDescription: 'Reminders to get in touch with your contacts',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: 'ic_stat_logo',
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+      threadIdentifier: 'reach-out-reminders',
+    )
+  );
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(

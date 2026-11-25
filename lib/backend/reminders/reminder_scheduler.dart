@@ -72,7 +72,8 @@ class ReminderScheduler {
         contacts: enabled,
         now: now,
         lastContactedAt: lastContactedAt,
-        budget: _notifications.maxPending,
+        // One pending notification is left for the refresh notice.
+        budget: _notifications.maxPending - 1,
         windows: TimeSlot.windowsFor(settings.slots),
         dailyLimit: settings.dailyLimit,
         perTime: settings.perTime,
@@ -90,7 +91,13 @@ class ReminderScheduler {
         return last == null || reminderDayOf(last).isBefore(today);
       }).toList();
 
-      await _notifications.replaceAll(plan, keep: stillWanted);
+      final lastDaily = plan.where((r) => !r.isShort).lastOrNull;
+      await _notifications.replaceAll(
+        plan,
+        keep: stillWanted,
+        refreshAt:
+            lastDaily == null ? null : _refreshNoticeTime(lastDaily.fireAt),
+      );
       await _preferences.savePlan([
         ...sent,
         for (final r in plan)
@@ -100,6 +107,16 @@ class ReminderScheduler {
       debugPrint('Reminder sync failed: $e\n$s');
     }
   }
+
+  // A day after the last planned reminder, at the same time of day, so it
+  // stays inside the user's time slots. Opening the app moves it later.
+  DateTime _refreshNoticeTime(DateTime last) => DateTime(
+    last.year,
+    last.month,
+    last.day + 1,
+    last.hour,
+    last.minute,
+  );
 
   // The most recent reminder already sent to each contact.
   List<ReminderRecord> _latestSent(List<ReminderRecord> plan, DateTime now) {
@@ -135,6 +152,9 @@ class ReminderScheduler {
     for (final r in plan) {
       debugPrint('  ${r.fireAt}  ${names[r.contactId] ?? r.contactId}');
     }
+    if (plan.isNotEmpty && plan.last.fireAt.isAfter(_clock())) {
+      debugPrint('  ${_refreshNoticeTime(plan.last.fireAt)}  (open the app notice)');
+    }
   }
 
   // TEMP: debug helper, remove when done.
@@ -161,7 +181,13 @@ class ReminderScheduler {
       dailyLimit: settings.dailyLimit,
       perTime: settings.perTime,
     );
-    await _notifications.replaceAll(plan, exact: true);
+    final lastDaily = plan.where((r) => !r.isShort).lastOrNull;
+    await _notifications.replaceAll(
+      plan,
+      exact: true,
+      // Shortly after the batch, so the notice can be tested too.
+      refreshAt: lastDaily?.fireAt.add(const Duration(minutes: 2)),
+    );
     return plan;
   }
 }
