@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/reminder.dart';
+import 'edge_fade.dart';
 
 // A widget that displays a list of upcoming reminders, allowing for interaction with each reminder.
 class UpcomingList extends StatelessWidget {
@@ -23,22 +24,27 @@ class UpcomingList extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
             'Upcoming (${reminders.length})',
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
         Expanded(
           child: reminders.isEmpty
             ? Center(child: Text('Nothing coming up', style: textTheme.bodyMedium))
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                itemCount: reminders.length,
-                itemBuilder: (context, index) {
-                  final reminder = reminders[index];
-                  return _ReminderTile(
-                    reminder: reminder,
-                    onTap: () => onReminderTapped?.call(reminder),
-                  );
-                },
+            : EdgeFade(
+                top: false,
+                left: false,
+                right: false,
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  itemCount: reminders.length,
+                  itemBuilder: (context, index) {
+                    final reminder = reminders[index];
+                    return _ReminderTile(
+                      reminder: reminder,
+                      onTap: () => onReminderTapped?.call(reminder),
+                    );
+                  },
+                ),
               ),
         ),
       ],
@@ -56,22 +62,40 @@ class _ReminderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isBirthday = reminder.type == ReminderType.birthday;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final outline = isBirthday ? colors.tertiary : colors.secondary;
     final date = MaterialLocalizations.of(context).formatShortMonthDay(reminder.date);
+    final name = TextSpan(
+      text: reminder.contactName,
+      style: const TextStyle(fontWeight: FontWeight.w600),
+    );
 
-    return Card.filled(
+    return Card.outlined(
+      color: colors.surfaceContainerLowest,
       margin: const EdgeInsets.symmetric(vertical: 4),
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: outline, width: 2),
+      ),
       child: ListTile(
-        dense: true,
+        visualDensity: VisualDensity.compact,
         leading: Icon(isBirthday ? Icons.cake_outlined : Icons.phone_in_talk_outlined),
-        title: Text(
-          isBirthday
-            ? "${reminder.contactName}'s birthday!"
-            : 'Reach out to ${reminder.contactName}',
-          maxLines :1,
-          overflow: TextOverflow.ellipsis,
+        titleTextStyle: theme.textTheme.bodyLarge,
+        title: Text.rich(
+          TextSpan(
+          children: isBirthday
+            ? [name, const TextSpan(text: "'s birthday!")]
+            : [const TextSpan(text: 'Reach out to '), name],
         ),
-        trailing: Text(date),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        ),
+        trailing: Text(
+          date,
+          style: theme.textTheme.labelLarge?.copyWith(color: colors.onSurfaceVariant),
+        ),
         onTap: onTap,
       ),
     );
