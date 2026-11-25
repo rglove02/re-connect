@@ -56,14 +56,17 @@ class ReminderScheduler {
       }
 
       final contacts = await _loadContacts();
-      final enabled = contacts.where((c) => c.notificationsEnabled).toList();
+      final settings = await _preferences.loadSettings();
+      final enabled = contacts
+          .where((c) =>
+              c.notificationsEnabled && !settings.isMuted(c.relationshipLabel))
+          .toList();
 
       final lastContactedAt = <int, DateTime?>{};
       for (final c in enabled) {
         lastContactedAt[c.id] = await _interactions.lastInteractionAt(c.id);
       }
 
-      final settings = await _preferences.loadSettings();
       final now = _clock();
       final today = reminderDayOf(now);
       final sent = _latestSent(await _preferences.loadPlan(), now);
@@ -162,8 +165,10 @@ class ReminderScheduler {
   // few minutes. The next sync (for example on app resume) replaces them.
   Future<List<PlannedReminder>> debugCompressedDay() async {
     await _queue;
-    final contacts = await _loadContacts();
     final settings = await _preferences.loadSettings();
+    final contacts = (await _loadContacts())
+        .where((c) => !settings.isMuted(c.relationshipLabel))
+        .toList();
     final now = _clock();
     final day = reminderDayOf(now);
     final minute = (now.day == day.day ? 0 : 24 * 60) +

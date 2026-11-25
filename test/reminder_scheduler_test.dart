@@ -68,10 +68,10 @@ void main() {
     saved = [];
   });
 
-  ContactEntity contact(int id) => ContactEntity(
+  ContactEntity contact(int id, [String relationship = '']) => ContactEntity(
     id: id,
     name: 'Contact $id',
-    relationshipLabel: '',
+    relationshipLabel: relationship,
     reminderIntervalMinutes: 14 * 24 * 60,
     notes: '',
     countsAsContactPlatforms: const {},
@@ -114,6 +114,36 @@ void main() {
     await scheduler().sync();
 
     expect(notifications.refreshTimes, [null]);
+  });
+
+  test('a switched off relationship gets no reminders', () async {
+    saved = [contact(1, 'Family'), contact(2, 'Friend'), contact(3)];
+    await preferences.saveSettings(
+      const NotificationSettings().withRelationship(' family', enabled: false),
+    );
+
+    await scheduler().sync();
+
+    expect(
+      {for (final r in notifications.scheduled.single) r.contactId},
+      {2, 3},
+    );
+  });
+
+  test('switching a relationship back on restores its reminders', () async {
+    saved = [contact(1, 'Family')];
+    final off = const NotificationSettings()
+        .withRelationship('Family', enabled: false);
+    await preferences.saveSettings(off);
+    await scheduler().sync();
+
+    await preferences.saveSettings(
+      off.withRelationship('Family', enabled: true),
+    );
+    await scheduler().sync();
+
+    expect(notifications.scheduled.first, isEmpty);
+    expect(notifications.scheduled.last, isNotEmpty);
   });
 
   test('who was reminded is remembered on later days', () async {

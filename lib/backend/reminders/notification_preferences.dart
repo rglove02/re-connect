@@ -8,6 +8,7 @@ class NotificationSettings {
     this.slots = const {},
     this.dailyLimit = ReminderPlanner.defaultDailyLimit,
     this.perTime = ReminderPlanner.defaultPerTime,
+    this.mutedRelationships = const {},
   });
 
   /// The chosen time slots. Empty means [TimeSlot.defaults] are used.
@@ -17,14 +18,36 @@ class NotificationSettings {
   /// The most reminders that arrive at the same time.
   final int perTime;
 
+  /// Relationships with reminders turned off, as [relationshipKey] values.
+  final Set<String> mutedRelationships;
+
+  /// Relationship names are matched ignoring case and outer spaces.
+  static String relationshipKey(String name) => name.trim().toLowerCase();
+
+  bool isMuted(String relationship) =>
+      mutedRelationships.contains(relationshipKey(relationship));
+
+  /// A copy with reminders for [relationship] turned on or off.
+  NotificationSettings withRelationship(
+    String relationship, {
+    required bool enabled,
+  }) {
+    final muted = {...mutedRelationships};
+    final key = relationshipKey(relationship);
+    enabled ? muted.remove(key) : muted.add(key);
+    return copyWith(mutedRelationships: muted);
+  }
+
   NotificationSettings copyWith({
     Set<TimeSlot>? slots,
     int? dailyLimit,
     int? perTime,
+    Set<String>? mutedRelationships,
   }) => NotificationSettings(
     slots: slots ?? this.slots,
     dailyLimit: dailyLimit ?? this.dailyLimit,
     perTime: perTime ?? this.perTime,
+    mutedRelationships: mutedRelationships ?? this.mutedRelationships,
   );
 }
 
@@ -36,6 +59,7 @@ class NotificationPreferences {
   static const _dailyLimitKey = 'notifications.daily_limit';
   static const _perTimeKey = 'notifications.per_time';
   static const _planKey = 'notifications.plan';
+  static const _mutedKey = 'notifications.muted_relationships';
 
   Future<bool> loadPushEnabled() async {
     final store = await SharedPreferences.getInstance();
@@ -58,6 +82,7 @@ class NotificationPreferences {
       dailyLimit: store.getInt(_dailyLimitKey) ??
           ReminderPlanner.defaultDailyLimit,
       perTime: store.getInt(_perTimeKey) ?? ReminderPlanner.defaultPerTime,
+      mutedRelationships: {...?store.getStringList(_mutedKey)},
     );
   }
 
@@ -69,6 +94,10 @@ class NotificationPreferences {
     );
     await store.setInt(_dailyLimitKey, settings.dailyLimit);
     await store.setInt(_perTimeKey, settings.perTime);
+    await store.setStringList(
+      _mutedKey,
+      settings.mutedRelationships.toList(),
+    );
   }
 
   // Each entry is stored as "contactId:millisecondsSinceEpoch".

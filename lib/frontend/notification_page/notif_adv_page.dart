@@ -147,6 +147,10 @@ class _NotifAdvPageState extends ConsumerState<NotifAdvPage>
       if (!mounted) return;
 
       ref.invalidate(relationshipTypesProvider);
+      // So that a new relationship with the same name starts switched on.
+      if (_settings?.isMuted(name) ?? false) {
+        await _save(_settings!.withRelationship(name, enabled: true));
+      }
     } catch (_) {
       if (!mounted) return;
 
@@ -240,40 +244,87 @@ class _NotifAdvPageState extends ConsumerState<NotifAdvPage>
                     ),
                   ],
                 ),
-                const _SectionHeader('How often should we remind you?'),
+                const _SectionHeader('Relationship reminders'),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    'Tap a relationship to change how often. Switching one off '
+                    'stops reminders for everyone in it.',
+                  ),
+                ),
                 _SectionCard(
                   children: [
                     if (groups.isLoading) const LinearProgressIndicator(),
                     if (groups.hasError) const ListTile(title: Text('Could not load relationships.')),
                     for (final entry in (groups.asData?.value ?? <String, int>{}).entries)
-                      ListTile(
-                        leading: const Icon(Icons.group_outlined),
-                        title: Text(entry.key),
-                        subtitle: Text(ReminderFrequency.values.firstWhere((f) => f.days == entry.value, orElse: () => ReminderFrequency.biWeekly).label),
-
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Only custom relationships can be deleted
-                            if (!_defaultTypes.contains(entry.key.trim().toLowerCase()))
-                              IconButton(
-                                tooltip: 'Delete relationship',
-                                icon: Icon(
-                                  Icons.delete_outline,
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
-                                onPressed: () => _deleteRelationship(entry.key),
-                              ),
-                            const Icon(Icons.chevron_right),
-                          ],
+                      _RelationshipTile(
+                        name: entry.key,
+                        frequency: _frequencyFor(entry.value),
+                        enabled: !settings.isMuted(entry.key),
+                        onTap: () => _editFrequency(entry.key, _frequencyFor(entry.value)),
+                        onToggle: (value) => _save(
+                          settings.withRelationship(entry.key, enabled: value),
                         ),
-
-                        onTap: () => _editFrequency(entry.key, ReminderFrequency.values.firstWhere((f) => f.days == entry.value, orElse: () => ReminderFrequency.biWeekly)),
+                        // Only custom relationships can be deleted
+                        onDelete: _defaultTypes.contains(entry.key.trim().toLowerCase())
+                            ? null
+                            : () => _deleteRelationship(entry.key),
                       ),
                   ],
                 ),
               ],
             ),
+    );
+  }
+}
+
+ReminderFrequency _frequencyFor(int days) => ReminderFrequency.values.firstWhere(
+  (f) => f.days == days,
+  orElse: () => ReminderFrequency.biWeekly,
+);
+
+/// One relationship: how often to remind, and whether to remind at all.
+class _RelationshipTile extends StatelessWidget {
+  const _RelationshipTile({
+    required this.name,
+    required this.frequency,
+    required this.enabled,
+    required this.onTap,
+    required this.onToggle,
+    this.onDelete,
+  });
+
+  final String name;
+  final ReminderFrequency frequency;
+  final bool enabled;
+  final VoidCallback onTap;
+  final ValueChanged<bool> onToggle;
+
+  /// Null if this relationship cannot be deleted.
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(Icons.group_outlined),
+      title: Text(name),
+      subtitle: Text(enabled ? frequency.label : 'Reminders off'),
+      onTap: onTap,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (onDelete != null)
+            IconButton(
+              tooltip: 'Delete relationship',
+              icon: Icon(
+                Icons.delete_outline,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: onDelete,
+            ),
+          Switch(value: enabled, onChanged: onToggle),
+        ],
+      ),
     );
   }
 }
