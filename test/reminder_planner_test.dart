@@ -174,6 +174,50 @@ void main() {
     expect(times(run(list, now: evening, reminded: fired)), isEmpty);
   });
 
+  test('opening the app daily still gives everyone a turn', () {
+    final list = contacts(7);
+    var sent = <ReminderRecord>[];
+    final remindedIds = <int>[];
+
+    for (var day = 25; day <= 28; day++) {
+      final morning = DateTime(2026, 11, day, 6);
+      final today = onDay(
+        run(list, now: morning, reminded: sent),
+        DateTime(2026, 11, day),
+      );
+      remindedIds.addAll(today.map((r) => r.contactId));
+      sent = [...sent, ...records(today)];
+    }
+
+    // Everyone once, and nobody again before their 14 days are up.
+    expect(remindedIds..sort(), [1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test('a resync the next day keeps the plan made the day before', () {
+    final list = contacts(7);
+    final first = run(list);
+    final sent = records(onDay(first, DateTime(2026, 11, 25)));
+
+    final next = run(list, now: DateTime(2026, 11, 26, 6), reminded: sent);
+
+    expect(
+      times(next, DateTime(2026, 11, 26)),
+      times(first, DateTime(2026, 11, 26)),
+    );
+  });
+
+  test('logging contact after a reminder restarts the interval from then', () {
+    final plan = planner.plan(
+      contacts: [contact(1, days: 7)],
+      now: DateTime(2026, 11, 27, 6),
+      lastContactedAt: {1: DateTime(2026, 11, 26, 12)},
+      budget: 10,
+      alreadyReminded: [(contactId: 1, fireAt: DateTime(2026, 11, 25, 8))],
+    );
+
+    expect(reminderDayOf(plan.first.fireAt), DateTime(2026, 12, 3));
+  });
+
   test('lowering the limit mid-day counts what already fired', () {
     final list = contacts(5);
     final later = DateTime(2026, 11, 25, 11);

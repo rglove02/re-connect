@@ -66,10 +66,7 @@ class ReminderScheduler {
       final settings = await _preferences.loadSettings();
       final now = _clock();
       final today = reminderDayOf(now);
-      final reminded = [
-        for (final r in await _preferences.loadPlan())
-          if (!r.fireAt.isAfter(now) && reminderDayOf(r.fireAt) == today) r,
-      ];
+      final sent = _latestSent(await _preferences.loadPlan(), now);
 
       final plan = _planner.plan(
         contacts: enabled,
@@ -79,12 +76,12 @@ class ReminderScheduler {
         windows: TimeSlot.windowsFor(settings.slots),
         dailyLimit: settings.dailyLimit,
         perTime: settings.perTime,
-        alreadyReminded: reminded,
+        alreadyReminded: sent,
       );
 
       // Reminders that are due but may not have been delivered yet. They stay
       // scheduled unless the contact was turned off or reached today.
-      final stillWanted = reminded.where((r) {
+      final stillWanted = sent.where((r) {
         if (now.difference(r.fireAt) > _lateDeliveryAllowance ||
             !lastContactedAt.containsKey(r.contactId)) {
           return false;
@@ -95,7 +92,7 @@ class ReminderScheduler {
 
       await _notifications.replaceAll(plan, keep: stillWanted);
       await _preferences.savePlan([
-        ...reminded,
+        ...sent,
         for (final r in plan)
           if (!r.isShort) (contactId: r.contactId, fireAt: r.fireAt),
       ]);
@@ -104,13 +101,24 @@ class ReminderScheduler {
     }
   }
 
+  // The most recent reminder already sent to each contact.
+  List<ReminderRecord> _latestSent(List<ReminderRecord> plan, DateTime now) {
+    final latest = <int, ReminderRecord>{};
+    for (final r in plan) {
+      if (r.fireAt.isAfter(now)) continue;
+      final other = latest[r.contactId];
+      if (other == null || r.fireAt.isAfter(other.fireAt)) {
+        latest[r.contactId] = r;
+      }
+    }
+    return latest.values.toList();
+  }
+
   // Reminders that will not be shown must not count as sent later on.
   Future<void> _forgetUpcoming() async {
-    final now = _clock();
-    await _preferences.savePlan([
-      for (final r in await _preferences.loadPlan())
-        if (!r.fireAt.isAfter(now)) r,
-    ]);
+    await _preferences.savePlan(
+      _latestSent(await _preferences.loadPlan(), _clock()),
+    );
   }
 
   // TEMP: debug helper, remove when done.
@@ -118,7 +126,11 @@ class ReminderScheduler {
   Future<void> debugLogPlan() async {
     await sync();
     final names = {for (final c in await _loadContacts()) c.id: c.name};
-    final plan = await _preferences.loadPlan();
+    final today = reminderDayOf(_clock());
+    final plan = [
+      for (final r in await _preferences.loadPlan())
+        if (!reminderDayOf(r.fireAt).isBefore(today)) r,
+    ];
     debugPrint('Day-based plan (${plan.length} entries):');
     for (final r in plan) {
       debugPrint('  ${r.fireAt}  ${names[r.contactId] ?? r.contactId}');

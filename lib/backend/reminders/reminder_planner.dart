@@ -22,6 +22,8 @@ class PlannedReminder {
 }
 
 /// A day-based reminder that was planned earlier.
+///
+/// Once its time has passed it counts as sent.
 typedef ReminderRecord = ({int contactId, DateTime fireAt});
 
 class ReminderPlanner {
@@ -46,7 +48,8 @@ class ReminderPlanner {
   static const maxPerTime = 5;
 
   /// [windows] must be in day order and not overlap. [alreadyReminded] holds the
-  /// reminders that have already fired, so they are not repeated today.
+  /// reminders already sent, at least the latest for each contact. A contact is
+  /// next due one interval after being reached or reminded, whichever is later.
   List<PlannedReminder> plan({
     required Iterable<ContactEntity> contacts,
     required DateTime now,
@@ -124,15 +127,27 @@ class ReminderPlanner {
     final today = reminderDayOf(now);
     final earliest = now.add(minLeadTime);
 
-    final remindedToday = [
-      for (final r in alreadyReminded)
-        if (!r.fireAt.isAfter(now) && reminderDayOf(r.fireAt) == today) r,
-    ];
-    final remindedIds = {for (final r in remindedToday) r.contactId};
+    var sentToday = 0;
+    final lastReminded = <int, DateTime>{};
+    for (final r in alreadyReminded) {
+      if (r.fireAt.isAfter(now)) continue;
+      final day = reminderDayOf(r.fireAt);
+      if (day == today) sentToday++;
+      final latest = lastReminded[r.contactId];
+      if (latest == null || day.isAfter(latest)) {
+        lastReminded[r.contactId] = day;
+      }
+    }
 
     final nextDue = <int, DateTime>{};
     for (final c in contacts) {
-      final anchor = reminderDayOf(lastContactedAt[c.id] ?? c.createdAt);
+      var anchor = reminderDayOf(lastContactedAt[c.id] ?? c.createdAt);
+      // Without this, a resync would put the same overdue contacts first every
+      // day and others would never get a turn.
+      final reminded = lastReminded[c.id];
+      if (reminded != null && reminded.isAfter(anchor)) {
+        anchor = reminded;
+      }
       nextDue[c.id] = _addDays(
         anchor,
         ReminderInterval.days(c.reminderIntervalMinutes),
@@ -154,15 +169,13 @@ class ReminderPlanner {
 
       final queue = [
         for (final c in contacts)
-          if (!nextDue[c.id]!.isAfter(day) &&
-              !(isToday && remindedIds.contains(c.id)))
-            c,
+          if (!nextDue[c.id]!.isAfter(day)) c,
       ]..sort((a, b) {
           final byDue = nextDue[a.id]!.compareTo(nextDue[b.id]!);
           return byDue != 0 ? byDue : a.id.compareTo(b.id);
         });
 
-      final remaining = dailyLimit - (isToday ? remindedToday.length : 0);
+      final remaining = dailyLimit - (isToday ? sentToday : 0);
       final take = max(0, [remaining, times.length * perTime, queue.length].reduce(min));
 
       for (var i = 0; i < take; i++) {

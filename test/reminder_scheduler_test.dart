@@ -38,15 +38,17 @@ void main() {
   late FakeNotifications notifications;
   late NotificationPreferences preferences;
   late int contactLoads;
+  late List<ContactEntity> saved;
 
-  ReminderScheduler scheduler() => ReminderScheduler(
+  ReminderScheduler scheduler([DateTime? now]) => ReminderScheduler(
     notifications: notifications,
     interactions: FakeInteractions(),
     preferences: preferences,
     loadContacts: () async {
       contactLoads++;
-      return <ContactEntity>[];
+      return saved;
     },
+    clock: () => now ?? DateTime(2026, 11, 25, 6),
   );
 
   setUp(() {
@@ -54,6 +56,38 @@ void main() {
     notifications = FakeNotifications();
     preferences = NotificationPreferences();
     contactLoads = 0;
+    saved = [];
+  });
+
+  ContactEntity contact(int id) => ContactEntity(
+    id: id,
+    name: 'Contact $id',
+    relationshipLabel: '',
+    reminderIntervalMinutes: 14 * 24 * 60,
+    notes: '',
+    countsAsContactPlatforms: const {},
+    notificationsEnabled: true,
+    createdAt: DateTime(2026, 1, 1),
+  );
+
+  test('who was reminded is remembered on later days', () async {
+    saved = [for (var id = 1; id <= 7; id++) contact(id)];
+
+    await scheduler(DateTime(2026, 11, 25, 6)).sync();
+    await scheduler(DateTime(2026, 11, 26, 6)).sync();
+    await scheduler(DateTime(2026, 11, 27, 6)).sync();
+
+    // The first sync's 5 are not planned again, so only 6 and 7 are left.
+    expect(notifications.scheduled[1].take(2).map((r) => r.contactId), [6, 7]);
+    expect(
+      notifications.scheduled.last.first.fireAt.isAfter(DateTime(2026, 12, 8)),
+      isTrue,
+    );
+    final stored = await preferences.loadPlan();
+    expect(
+      {for (final r in stored) r.contactId},
+      {1, 2, 3, 4, 5, 6, 7},
+    );
   });
 
   test('push notifications are on by default', () async {
