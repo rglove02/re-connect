@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:re_connect/models/reminder_interval.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
@@ -18,6 +19,29 @@ class ContactDetailPage extends ConsumerWidget {
   });
 
   final int contactId;
+
+  // Opens the phone's dialer pre-filled with [number]. The user presses call themselves.
+  Future<void> _callContact(BuildContext context, String number) async {
+    final messenger = ScaffoldMessenger.of(context);
+    // Keep a leading + and the digits; drop spaces, dashes and brackets.
+    final cleaned = number.replaceAll(RegExp(r'[^\d+]'), '');
+
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri(scheme: 'tel', path: cleaned),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      opened = false;
+    }
+
+    if (!opened) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Couldn't open the phone app.")),
+      );
+    }
+  }
 
   static int _daysBetween(DateTime from, DateTime to) => DateUtils.dateOnly(
     to,
@@ -115,10 +139,27 @@ class ContactDetailPage extends ConsumerWidget {
       }
     }
 
+    // Only offer the call button when this contact has a saved number.
+    String? callNumber;
+    for (final item in contactsAsync.value ?? const <ContactEntity>[]) {
+      if (item.id == contactId) {
+        final phone = item.phoneNumber?.trim();
+        if (phone != null && phone.isNotEmpty) callNumber = phone;
+        break;
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Contact Details'),
       ),
+      floatingActionButton: callNumber == null
+          ? null
+          : FloatingActionButton(
+              tooltip: 'Call',
+              onPressed: () => _callContact(context, callNumber!),
+              child: const Icon(Icons.call),
+            ),
       body: contactsAsync.when(
         loading: () =>
             const Center(child: CircularProgressIndicator()),
@@ -149,7 +190,8 @@ class ContactDetailPage extends ConsumerWidget {
               20,
               20,
               20,
-              20 + MediaQuery.viewPaddingOf(context).bottom,
+              // Extra room so the floating call button never covers the last section.
+              20 + MediaQuery.viewPaddingOf(context).bottom + 72,
             ),
             children: [
               const CircleAvatar(
