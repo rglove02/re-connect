@@ -156,21 +156,42 @@ class NotificationService {
     }
   }
 
-  Future<void> replaceAll(List<PlannedReminder> plan) async {
+  /// Replaces the pending notifications with [plan]. Pending ones matching
+  /// [keep] are left in place. Day-based reminders are scheduled inexactly
+  /// unless [exact] is set.
+  Future<void> replaceAll(
+    List<PlannedReminder> plan, {
+    List<ReminderRecord> keep = const [],
+    bool exact = false,
+  }) async {
     if (!_initialized) {
       return;
     }
 
-    await _plugin.cancelAllPendingNotifications();
+    final usedIds = <int>{};
+    if (keep.isEmpty) {
+      await _plugin.cancelAllPendingNotifications();
+    } else {
+      final keepIds = {for (final r in keep) _baseId(r.contactId, r.fireAt)};
+      for (final pending in await _plugin.pendingNotificationRequests()) {
+        if (keepIds.contains(pending.id)) {
+          usedIds.add(pending.id);
+        } else {
+          await _plugin.cancel(id: pending.id);
+        }
+      }
+    }
     if (plan.isEmpty) {
       return;
     }
 
-    final mode = await _scheduleMode();
-    final usedIds = <int>{};
+    final preciseMode = await _scheduleMode();
 
     for (final reminder in plan) {
       final id = _uniqueId(reminder, usedIds);
+      final mode = exact || reminder.isShort
+          ? preciseMode
+          : AndroidScheduleMode.inexactAllowWhileIdle;
       try {
         await _schedule(id, reminder, mode);
       } on PlatformException catch (e) {
@@ -242,9 +263,13 @@ class NotificationService {
     )
   );
 
+  int _baseId(int contactId, DateTime fireAt) {
+    final minute = fireAt.millisecondsSinceEpoch ~/ 60000;
+    return ((contactId * 7919) ^ minute) & 0x7FFFFFFF;
+  }
+
   int _uniqueId(PlannedReminder r, Set<int> used) {
-    final minute = r.fireAt.millisecondsSinceEpoch ~/ 60000;
-    var id = ((r.contactId * 7919) ^ minute) & 0x7FFFFFFF;
+    var id = _baseId(r.contactId, r.fireAt);
     while (!used.add(id)) {
       id = (id + 1) & 0x7FFFFFFF;
     }

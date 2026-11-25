@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+import '../../models/time_slot.dart';
 import '../contacts_repository.dart' show ContactEntity;
 import '../interactions_repository.dart';
 import 'notification_preferences.dart';
 import 'notification_service.dart';
 import 'reminder_planner.dart';
 
-class ReminderScheduler { 
+class ReminderScheduler {
   ReminderScheduler({
     required NotificationService notifications,
     required InteractionsRepository interactions,
@@ -28,6 +29,9 @@ class ReminderScheduler {
   final ReminderPlanner _planner;
   final DateTime Function() _clock;
 
+  /// How long after its fire time Android may still deliver a reminder.
+  static const _lateDeliveryAllowance = Duration(hours: 2);
+
   Future<void> _queue = Future<void>.value();
   Future<void> sync() {
     final run = _queue.then((_) => _run());
@@ -43,9 +47,11 @@ class ReminderScheduler {
       if (!await _preferences.loadPushEnabled()) {
         // Cancels everything that is still pending.
         await _notifications.replaceAll(const []);
+        await _forgetUpcoming();
         return;
       }
       if (!await _notifications.areNotificationsAllowed()) {
+        await _forgetUpcoming();
         return;
       }
 
@@ -57,15 +63,93 @@ class ReminderScheduler {
         lastContactedAt[c.id] = await _interactions.lastInteractionAt(c.id);
       }
 
+      final settings = await _preferences.loadSettings();
+      final now = _clock();
+      final today = reminderDayOf(now);
+      final reminded = [
+        for (final r in await _preferences.loadPlan())
+          if (!r.fireAt.isAfter(now) && reminderDayOf(r.fireAt) == today) r,
+      ];
+
       final plan = _planner.plan(
         contacts: enabled,
-        now: _clock(),
+        now: now,
         lastContactedAt: lastContactedAt,
         budget: _notifications.maxPending,
+        windows: TimeSlot.windowsFor(settings.slots),
+        dailyLimit: settings.dailyLimit,
+        perTime: settings.perTime,
+        alreadyReminded: reminded,
       );
-      await _notifications.replaceAll(plan);
+
+      // Reminders that are due but may not have been delivered yet. They stay
+      // scheduled unless the contact was turned off or reached today.
+      final stillWanted = reminded.where((r) {
+        if (now.difference(r.fireAt) > _lateDeliveryAllowance ||
+            !lastContactedAt.containsKey(r.contactId)) {
+          return false;
+        }
+        final last = lastContactedAt[r.contactId];
+        return last == null || reminderDayOf(last).isBefore(today);
+      }).toList();
+
+      await _notifications.replaceAll(plan, keep: stillWanted);
+      await _preferences.savePlan([
+        ...reminded,
+        for (final r in plan)
+          if (!r.isShort) (contactId: r.contactId, fireAt: r.fireAt),
+      ]);
     } catch (e, s) {
       debugPrint('Reminder sync failed: $e\n$s');
     }
+  }
+
+  // Reminders that will not be shown must not count as sent later on.
+  Future<void> _forgetUpcoming() async {
+    final now = _clock();
+    await _preferences.savePlan([
+      for (final r in await _preferences.loadPlan())
+        if (!r.fireAt.isAfter(now)) r,
+    ]);
+  }
+
+  // TEMP: debug helper, remove when done.
+  // Prints what is currently planned.
+  Future<void> debugLogPlan() async {
+    await sync();
+    final names = {for (final c in await _loadContacts()) c.id: c.name};
+    final plan = await _preferences.loadPlan();
+    debugPrint('Day-based plan (${plan.length} entries):');
+    for (final r in plan) {
+      debugPrint('  ${r.fireAt}  ${names[r.contactId] ?? r.contactId}');
+    }
+  }
+
+  // TEMP: debug helper, remove when done.
+  // Treats every contact as overdue and squeezes today's reminders into the next
+  // few minutes. The next sync (for example on app resume) replaces them.
+  Future<List<PlannedReminder>> debugCompressedDay() async {
+    await _queue;
+    final contacts = await _loadContacts();
+    final settings = await _preferences.loadSettings();
+    final now = _clock();
+    final day = reminderDayOf(now);
+    final minute = (now.day == day.day ? 0 : 24 * 60) +
+        now.hour * 60 +
+        now.minute;
+    // Two minutes for each separate fire time.
+    final length = 2 * (settings.dailyLimit / settings.perTime).ceil();
+
+    final plan = const ReminderPlanner(horizonDays: 1).plan(
+      contacts: contacts,
+      now: now,
+      lastContactedAt: {for (final c in contacts) c.id: DateTime(2000)},
+      budget: _notifications.maxPending,
+      windows: [TimeWindow(minute + 1, minute + 1 + length)],
+      dailyLimit: settings.dailyLimit,
+      perTime: settings.perTime,
+    );
+    await _notifications.replaceAll(plan, exact: true);
+    return plan;
   }
 }
