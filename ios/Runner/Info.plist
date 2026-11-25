@@ -17,7 +17,7 @@
 	<key>NSContactsUsageDescription</key>
     <string>RE:Connect imports your contacts so you can stay in touch with them.</string>
 	<key>CFBundleDisplayName</key>
-	<string>Flutter Application 1</string>
+	<string>RE:Connect</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

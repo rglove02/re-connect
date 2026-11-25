@@ -16,6 +16,11 @@ class NotificationService {
   static const _payloadPrefix = 'contact:';
   static const actionCallNow = 'call_now';
   static const actionReachedOut = 'reached_out';
+  static const _iosCategoryId = 'reach_out_reminder';
+  static const _callNowLabel = 'Call now';
+  static const _reachedOutLabel = 'I already reached out';
+
+  void Function(NotificationResponse response)? _onResponse;
 
   bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
@@ -79,45 +84,70 @@ class NotificationService {
       return;
     }
 
+    void onResponse(NotificationResponse response) {
+      final id = _contactIdFrom(response.payload);
+      if (id == null) {
+        return;
+      }
+      switch (response.actionId) {
+        case actionCallNow:
+          onCallNow?.call(id);
+        case actionReachedOut:
+          onReachedOut?.call(id);
+        default:
+          onContactTapped?.call(id);
+      }
+    }
+    _onResponse = onResponse;
+
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@drawable/ic_stat_logo'),
+      settings: InitializationSettings(
+        android: const AndroidInitializationSettings('@drawable/ic_stat_logo'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
-          requestSoundPermission: false
+          requestSoundPermission: false,
+          // The iOS equivalent of the Android action buttons. "foreground"
+          // opens the app, like showsUserInterface on Android.
+          notificationCategories: [
+            DarwinNotificationCategory(
+              _iosCategoryId,
+              actions: [
+                DarwinNotificationAction.plain(
+                  actionCallNow,
+                  _callNowLabel,
+                  options: {DarwinNotificationActionOption.foreground},
+                ),
+                DarwinNotificationAction.plain(
+                  actionReachedOut,
+                  _reachedOutLabel,
+                  options: {DarwinNotificationActionOption.foreground},
+                ),
+              ],
+            ),
+          ],
         )
       ),
-      onDidReceiveNotificationResponse: (response) {
-        final id = _contactIdFrom(response.payload);
-        if (id == null) {
-          return;
-        }
-        switch (response.actionId) {
-          case actionCallNow:
-            onCallNow?.call(id);
-          case actionReachedOut:
-            onReachedOut?.call(id);
-          default:
-            onContactTapped?.call(id);
-        }
-      }
+      onDidReceiveNotificationResponse: onResponse,
     );
     _initialized = true;
   }
 
-  Future<int?> launchContactId() async {
+  /// If a notification tap or action button started the app, runs the matching
+  /// callback given to [init]. Call once the UI is ready.
+  Future<void> handleLaunchNotification() async {
     if (!_initialized) {
-      return null;
+      return;
     }
-    
+
     final details = await _plugin.getNotificationAppLaunchDetails();
-    
-    if (details == null || !details.didNotificationLaunchApp) {
-      return null;
+    final response = details?.notificationResponse;
+
+    if (details == null || !details.didNotificationLaunchApp || response == null) {
+      return;
     }
-    
-    return _contactIdFrom(details.notificationResponse?.payload);
+
+    _onResponse?.call(response);
   }
 
   Future<bool> areNotificationsAllowed() async {
@@ -244,12 +274,12 @@ class NotificationService {
       actions: <AndroidNotificationAction>[
         AndroidNotificationAction(
           actionCallNow,
-          'Call now',
+          _callNowLabel,
           showsUserInterface: true,
         ),
         AndroidNotificationAction(
           actionReachedOut,
-          'I already reached out',
+          _reachedOutLabel,
           showsUserInterface: true,
         ),
       ],
@@ -259,7 +289,8 @@ class NotificationService {
       presentBanner: true,
       presentList: true,
       presentSound: true,
-      threadIdentifier: 'reach-out-reminders'
+      threadIdentifier: 'reach-out-reminders',
+      categoryIdentifier: _iosCategoryId,
     )
   );
 
