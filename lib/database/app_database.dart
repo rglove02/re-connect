@@ -13,13 +13,26 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 're_connect'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override // this is for how the database knows when to be created or when to persist between schema upgrades / new versions of the app
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      // Future migratiions
+      if (from < 2) {
+        await m.alterTable(
+          // v2: reminder frequencies are now stored in minutes
+          TableMigration(
+            contacts,
+            newColumns: [contacts.reminderIntervalMinutes],
+            columnTransformer: {
+              contacts.reminderIntervalMinutes: const CustomExpression<int>(
+                'reminder_frequency_days * 1440', 
+              )
+            }
+          )
+        );
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

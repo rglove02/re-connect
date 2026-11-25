@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:re_connect/models/reminder_interval.dart';
 import '../database/app_database.dart';
 import 'phone_contacts_service.dart';
 
@@ -11,7 +12,7 @@ class ContactInput {
       this.phoneNumber,
       this.relationshipLabel = '',
       this.notes = '',
-      this.reminderFrequencyDays = 14,
+      this.reminderIntervalMinutes = ReminderInterval.defaultMinutes,
       this.notificationsEnabled = true,
   });
 
@@ -19,7 +20,7 @@ class ContactInput {
   final String? phoneNumber;
   final String relationshipLabel;
   final String notes;
-  final int reminderFrequencyDays;
+  final int reminderIntervalMinutes;
   final bool notificationsEnabled;
 }
 
@@ -49,7 +50,7 @@ class ContactsRepository {
         phoneNumber: Value(_nullIfBlank(input.phoneNumber)),
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
-        reminderFrequencyDays: Value(input.reminderFrequencyDays),
+        reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
         notificationsEnabled: Value(input.notificationsEnabled),
       )
     );
@@ -65,7 +66,7 @@ class ContactsRepository {
         phoneNumber: Value(_nullIfBlank(input.phoneNumber)),
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
-        reminderFrequencyDays: Value(input.reminderFrequencyDays),
+        reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
         notificationsEnabled: Value(input.notificationsEnabled)
       )
     );

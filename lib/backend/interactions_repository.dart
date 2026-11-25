@@ -12,6 +12,8 @@ abstract class InteractionsRepository {
     required InteractionType type,
     String? note,
   });
+
+  Future<DateTime?> lastInteractionAt(int contactId);
 }
 
 /// In-memory implementation of 'InteractionsRepository' for testing and development purposes.
@@ -51,6 +53,12 @@ class InMemoryInteractionsRepository implements InteractionsRepository {
       ),
     );
     _controller.add(null);
+  }
+
+  @override
+  Future<DateTime?> lastInteractionAt(int contactId) async {
+    final list = _forContact(contactId);
+    return list.isEmpty ? null : list.first.occurredAt;
   }
 
   List<Interaction> _forContact(int contactId) {
