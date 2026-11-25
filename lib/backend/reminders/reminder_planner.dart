@@ -103,7 +103,7 @@ class ReminderPlanner {
     var k = elapsed.isNegative ? 1 : (elapsed.inMicroseconds ~/ every.inMicroseconds) + 1;
 
     return [
-      for (var i = 1; i <= shortWindow; i++)
+      for (var i = 0; i < shortWindow; i++)
       PlannedReminder(
         contactId: c.id,
         contactName: c.name,

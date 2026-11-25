@@ -248,6 +248,25 @@ void main() {
     expect(reminderDayOf(plan.first.fireAt), DateTime(2027, 1, 24));
   });
 
+  test('a minute-based contact is first reminded one interval later', () {
+    final every2 = contact(1, createdAt: dawn)
+        .copyWith(reminderIntervalMinutes: 2);
+    final plan = run([every2]);
+
+    expect(
+      plan.take(2).map((r) => r.fireAt),
+      [DateTime(2026, 11, 25, 6, 2), DateTime(2026, 11, 25, 6, 4)],
+    );
+  });
+
+  test('a resync keeps the next minute-based reminder', () {
+    final every2 = contact(1, createdAt: dawn)
+        .copyWith(reminderIntervalMinutes: 2);
+    final plan = run([every2], now: DateTime(2026, 11, 25, 6, 3));
+
+    expect(plan.first.fireAt, DateTime(2026, 11, 25, 6, 4));
+  });
+
   test('the plan is trimmed to the budget, soonest first', () {
     final plan = run(contacts(200), limit: 10, budget: 60);
 
