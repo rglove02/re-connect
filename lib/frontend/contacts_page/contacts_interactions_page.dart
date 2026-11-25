@@ -41,6 +41,7 @@ class ContactInteractionsPage extends ConsumerWidget {
             itemBuilder: (context, i) => InteractionDayGroup(
               date: groups[i].key,
               interactions: groups[i].value,
+              contactName: contactName,
             ),
           );
         },
