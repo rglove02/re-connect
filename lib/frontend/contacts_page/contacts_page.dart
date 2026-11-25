@@ -174,9 +174,12 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
                     child: contactsAsync.when(
                       data: _buildList,
                       loading: () => const Center(child: CircularProgressIndicator()),
-                      error: (_, _) => const Center(
-                        child: Text('Something went wrong loading your contacts.'),
-                      )
+                      error: (e, s) {
+                        debugPrint('Contacts load failed: $e\n$s'); // TEMP: diagnose DB error
+                        return const Center(
+                          child: Text('Something went wrong loading your contacts.'),
+                        );
+                      }
                     ),
                   )
                 ],

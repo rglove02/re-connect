@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:re_connect/models/reminder_interval.dart';
 import '../../backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
+import '../../backend/reminders/reminder_providers.dart';
 
 class ContactFormPage extends ConsumerStatefulWidget {
   const ContactFormPage({super.key, this.existing});
@@ -14,7 +17,8 @@ class ContactFormPage extends ConsumerStatefulWidget {
 
 // A stateful widget that provides a form for creating or editing a contact.
 class _ContactFormPageState extends ConsumerState<ContactFormPage> {
-  static const _reminderPresets = [2, 3, 5, 7, 14, 30, 60];
+  // static const _reminderPresets = [2, 3, 5, 7, 14, 30, 60];
+  static const _shortPresets = [2, 3, 4, 5];
 
   final _formKey = GlobalKey<FormState>();
 
@@ -22,7 +26,8 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
   late final TextEditingController _phone;
   late final TextEditingController _label;
   late final TextEditingController _notes;
-  late int _reminderDays;
+  late int _intervalMinutes;
+  late bool _notificationsEnabled;
   
   bool _saving = false;
   bool _allowPop = false;
@@ -33,7 +38,8 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     return _name.text != (c?.name ?? '') ||
         _phone.text != (c?.phoneNumber ?? '') ||
         _label.text != (c?.relationshipLabel ?? '') ||
-        _reminderDays != (c?.reminderFrequencyDays ?? 14);
+        _intervalMinutes != (c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes) ||
+        _notificationsEnabled != (c?.notificationsEnabled ?? true);
   }
 
   ContactsRepository get _repo => ref.read(contactsRepositoryProvider);
@@ -48,7 +54,8 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     _phone = TextEditingController(text: c?.phoneNumber ?? '');
     _label = TextEditingController(text: c?.relationshipLabel ?? '');
     _notes = TextEditingController(text: c?.notes ?? '');
-    _reminderDays = c?.reminderFrequencyDays ?? 14;
+    _intervalMinutes = c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes;
+    _notificationsEnabled = c?.notificationsEnabled ?? true;
     
     _name.addListener(_onFieldChanged);
     _phone.addListener(_onFieldChanged);
@@ -107,7 +114,8 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       phoneNumber: _phone.text,
       relationshipLabel: _label.text,
       notes: _notes.text,
-      reminderFrequencyDays: _reminderDays
+      reminderIntervalMinutes: _intervalMinutes,
+      notificationsEnabled: _notificationsEnabled
     );
 
     try {
@@ -115,6 +123,15 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
         await _repo.updateContact(widget.existing!.id, input);
       } else {
         await _repo.addContact(input);
+      }
+
+      if (_notificationsEnabled) {
+        final notifications = ref.read(notificationServiceProvider);
+        final scheduler = ref.read(reminderSchedulerProvider);
+        await notifications.requestPermissions(
+          needsExactTiming: ReminderInterval.isShort(_intervalMinutes)
+        );
+        unawaited(scheduler.sync());
       }
       if (mounted) {
         setState(() => _allowPop = true);
@@ -134,7 +151,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
   @override
   Widget build(BuildContext context) {
     final fromPhone = widget.existing?.nativeContactId != null;
-    final reminderOptions = {..._reminderPresets, _reminderDays}.toList();
+    final reminderOptions = {...ReminderInterval.presets, _intervalMinutes}.toList()..sort();
 
     return PopScope(
       canPop: _allowPop || (!_saving && !_hasUnsavedChanges),
@@ -210,21 +227,46 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
               ),
               const SizedBox(height: 24),
 
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Reminders'),
+                subtitle: const Text('Notify me to reach out to this person'),
+                value: _notificationsEnabled,
+                onChanged: (v) =>
+                setState(() =>
+                  _notificationsEnabled = v
+                ),
+              ),
+              const SizedBox(height: 8),
               Text('Remind me to reach out every', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final days in reminderOptions)
+                  for (final minutes in reminderOptions)
                     ChoiceChip(
-                      label: Text('$days days'),
-                      selected: _reminderDays == days,
-                      onSelected: (_) => setState(() => _reminderDays = days)
+                      label: Text(ReminderInterval.chipLabel(minutes)),
+                      selected: _intervalMinutes == minutes,
+                      onSelected: _notificationsEnabled ? (_) => setState(() => _intervalMinutes = minutes) : null,
                     ),
                 ],
               ),
+              const SizedBox(height: 16),
+              Text('Short intervals for testing', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final minutes in _shortPresets) 
+                    ChoiceChip(
+                      label: Text('$minutes min'), selected: _intervalMinutes == minutes,
+                      onSelected: _notificationsEnabled ? (_) => setState(() => _intervalMinutes = minutes) : null,
+                    )
+                ],
+              ),
+              const SizedBox(height: 16),
               FilledButton(
                 onPressed: _saving ? null : _save,
                 child: _saving ? const SizedBox(
