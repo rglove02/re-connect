@@ -27,8 +27,10 @@ class NotificationService {
 
   // TEMP: debug helpers, remove when done
   Future<void> debugShowNow() async {
-    debugPrint('debugShowNow: initialized=$_initialized');
+    debugPrint('debugShowNow: initialized=$_initialized supported=$isSupported');
     try {
+      final granted = await requestPermissions(needsExactTiming: true);
+      debugPrint('debugShowNow: permission granted=$granted');
       await _plugin.show(
         id: 999999,
         title: 'Test (immediate)',
@@ -43,6 +45,8 @@ class NotificationService {
 
   Future<void> debugScheduleIn10s() async {
     try {
+      final granted = await requestPermissions(needsExactTiming: true);
+      debugPrint('debugScheduleIn10s: permission granted=$granted');
       final mode = await _scheduleMode();
       debugPrint('debugScheduleIn10s: mode=$mode');
       await _plugin.zonedSchedule(
