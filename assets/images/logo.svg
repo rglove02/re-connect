@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 829 838" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;">
+    <g transform="matrix(1,0,0,1,-330.786022,-621.892599)">
+        <g id="Artboard1" transform="matrix(0.965349,0,0,1.051643,0,0)">
+            <rect x="0" y="0" width="4143.581" height="1901.785" style="fill:none;"/>
+            <g id="logo" transform="matrix(0.78062,0,0,0.716564,-388.124889,359.98148)">
+                <g transform="matrix(0.237251,0,0,0.237251,1146.046874,661.417435)">
+                    <circle cx="1491.896" cy="867.149" r="522.142" style="fill:rgb(215,235,214);stroke:rgb(18,34,17);stroke-width:186.44px;"/>
+                </g>
+                <g transform="matrix(0.048144,0,0,0.047054,1789.289728,1195.547272)">
+                    <circle cx="1491.896" cy="867.149" r="522.142" style="fill:rgb(18,34,17);stroke:rgb(18,34,17);stroke-width:929.25px;"/>
+                </g>
+                <path d="M1937.669,595.285C1986.11,674.493 2014.038,767.586 2014.038,867.149C2014.038,1155.327 1780.074,1389.291 1491.896,1389.291C1383.898,1389.291 1283.515,1356.432 1200.207,1300.175L958.276,1412.198L1068.934,1173.216C1006.551,1087.195 969.754,981.435 969.754,867.149C969.754,578.971 1203.718,345.007 1491.896,345.007C1532.964,345.007 1572.931,349.759 1611.277,358.742" style="fill:none;stroke:rgb(18,34,17);stroke-width:44.23px;"/>
+                <path id="top-orb" affinity:id="top orb" d="M1763.737,421.362C1786.428,392.558 1821.618,374.051 1861.097,374.051C1929.467,374.051 1984.975,429.559 1984.975,497.93C1984.975,537.406 1966.47,572.594 1937.669,595.285C1916.588,611.894 1889.991,621.808 1861.097,621.808C1792.726,621.808 1737.218,566.3 1737.218,497.93C1737.218,469.038 1747.131,442.442 1763.737,421.362Z" style="fill:rgb(241,208,211);stroke:rgb(18,34,17);stroke-width:44.23px;"/>
+                <path id="orb-connector" affinity:id="orb connector" d="M1585.661,777.661L1774.177,586.196" style="fill:none;stroke:rgb(18,34,17);stroke-width:44.23px;"/>
+                <g id="top-orbital" affinity:id="top orbital" transform="matrix(0.048144,0,0,0.047054,1876.866595,369.531944)">
+                    <circle cx="1491.896" cy="867.149" r="522.142" style="fill:rgb(18,34,17);stroke:rgb(18,34,17);stroke-width:929.25px;"/>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>
