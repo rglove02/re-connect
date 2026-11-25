@@ -8,6 +8,10 @@ import 'upcoming_list.dart';
 import 'home_header.dart';
 import 'mock_tags.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../backend/reminders/reminder_providers.dart';
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -38,6 +42,28 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // TEMP: notification debug buttons, remove when done
+      floatingActionButton: Consumer(
+        builder: (context, ref, _) {
+          final n = ref.read(notificationServiceProvider);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FloatingActionButton.extended(
+                heroTag: 'dbg_now',
+                onPressed: n.debugShowNow,
+                label: const Text('Show now'),
+              ),
+              const SizedBox(height: 8),
+              FloatingActionButton.extended(
+                heroTag: 'dbg_10s',
+                onPressed: n.debugScheduleIn10s,
+                label: const Text('Schedule +10s'),
+              ),
+            ],
+          );
+        },
+      ),
       body: SafeArea(
         child: Column(
           children: [

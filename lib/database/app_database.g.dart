@@ -55,17 +55,18 @@ class $ContactsTable extends Contacts
         requiredDuringInsert: false,
         defaultValue: const Constant(''),
       );
-  static const VerificationMeta _reminderFrequencyDaysMeta =
-      const VerificationMeta('reminderFrequencyDays');
+  static const VerificationMeta _reminderIntervalMinutesMeta =
+      const VerificationMeta('reminderIntervalMinutes');
   @override
-  late final GeneratedColumn<int> reminderFrequencyDays = GeneratedColumn<int>(
-    'reminder_frequency_days',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(14),
-  );
+  late final GeneratedColumn<int> reminderIntervalMinutes =
+      GeneratedColumn<int>(
+        'reminder_interval_minutes',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(20160),
+      );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -143,7 +144,7 @@ class $ContactsTable extends Contacts
     name,
     phoneNumber,
     relationshipLabel,
-    reminderFrequencyDays,
+    reminderIntervalMinutes,
     notes,
     nativeContactId,
     photoUri,
@@ -151,8 +152,6 @@ class $ContactsTable extends Contacts
     notificationsEnabled,
     createdAt,
   ];
-
-  // Returns the aliased name of the table, or the actual table name if no alias is set.
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -194,12 +193,12 @@ class $ContactsTable extends Contacts
         ),
       );
     }
-    if (data.containsKey('reminder_frequency_days')) {
+    if (data.containsKey('reminder_interval_minutes')) {
       context.handle(
-        _reminderFrequencyDaysMeta,
-        reminderFrequencyDays.isAcceptableOrUnknown(
-          data['reminder_frequency_days']!,
-          _reminderFrequencyDaysMeta,
+        _reminderIntervalMinutesMeta,
+        reminderIntervalMinutes.isAcceptableOrUnknown(
+          data['reminder_interval_minutes']!,
+          _reminderIntervalMinutesMeta,
         ),
       );
     }
@@ -242,7 +241,6 @@ class $ContactsTable extends Contacts
     return context;
   }
 
-  // Maps a row from the database to a ContactEntity object.
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
@@ -265,9 +263,9 @@ class $ContactsTable extends Contacts
         DriftSqlType.string,
         data['${effectivePrefix}relationship_label'],
       )!,
-      reminderFrequencyDays: attachedDatabase.typeMapping.read(
+      reminderIntervalMinutes: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}reminder_frequency_days'],
+        data['${effectivePrefix}reminder_interval_minutes'],
       )!,
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -309,13 +307,12 @@ class $ContactsTable extends Contacts
   $convertercountsAsContactPlatforms = const PlatformSetConverter();
 }
 
-// Mixin for the ContactsDao to provide access to the Contacts table and its methods.
 class ContactEntity extends DataClass implements Insertable<ContactEntity> {
   final int id;
   final String name;
   final String? phoneNumber;
   final String relationshipLabel;
-  final int reminderFrequencyDays;
+  final int reminderIntervalMinutes;
   final String notes;
   final String? nativeContactId;
   final String? photoUri;
@@ -327,7 +324,7 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
     required this.name,
     this.phoneNumber,
     required this.relationshipLabel,
-    required this.reminderFrequencyDays,
+    required this.reminderIntervalMinutes,
     required this.notes,
     this.nativeContactId,
     this.photoUri,
@@ -344,7 +341,7 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
       map['phone_number'] = Variable<String>(phoneNumber);
     }
     map['relationship_label'] = Variable<String>(relationshipLabel);
-    map['reminder_frequency_days'] = Variable<int>(reminderFrequencyDays);
+    map['reminder_interval_minutes'] = Variable<int>(reminderIntervalMinutes);
     map['notes'] = Variable<String>(notes);
     if (!nullToAbsent || nativeContactId != null) {
       map['native_contact_id'] = Variable<String>(nativeContactId);
@@ -372,7 +369,7 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
           ? const Value.absent()
           : Value(phoneNumber),
       relationshipLabel: Value(relationshipLabel),
-      reminderFrequencyDays: Value(reminderFrequencyDays),
+      reminderIntervalMinutes: Value(reminderIntervalMinutes),
       notes: Value(notes),
       nativeContactId: nativeContactId == null && nullToAbsent
           ? const Value.absent()
@@ -396,8 +393,8 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
       name: serializer.fromJson<String>(json['name']),
       phoneNumber: serializer.fromJson<String?>(json['phoneNumber']),
       relationshipLabel: serializer.fromJson<String>(json['relationshipLabel']),
-      reminderFrequencyDays: serializer.fromJson<int>(
-        json['reminderFrequencyDays'],
+      reminderIntervalMinutes: serializer.fromJson<int>(
+        json['reminderIntervalMinutes'],
       ),
       notes: serializer.fromJson<String>(json['notes']),
       nativeContactId: serializer.fromJson<String?>(json['nativeContactId']),
@@ -419,7 +416,9 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
       'name': serializer.toJson<String>(name),
       'phoneNumber': serializer.toJson<String?>(phoneNumber),
       'relationshipLabel': serializer.toJson<String>(relationshipLabel),
-      'reminderFrequencyDays': serializer.toJson<int>(reminderFrequencyDays),
+      'reminderIntervalMinutes': serializer.toJson<int>(
+        reminderIntervalMinutes,
+      ),
       'notes': serializer.toJson<String>(notes),
       'nativeContactId': serializer.toJson<String?>(nativeContactId),
       'photoUri': serializer.toJson<String?>(photoUri),
@@ -436,7 +435,7 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
     String? name,
     Value<String?> phoneNumber = const Value.absent(),
     String? relationshipLabel,
-    int? reminderFrequencyDays,
+    int? reminderIntervalMinutes,
     String? notes,
     Value<String?> nativeContactId = const Value.absent(),
     Value<String?> photoUri = const Value.absent(),
@@ -448,7 +447,8 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
     name: name ?? this.name,
     phoneNumber: phoneNumber.present ? phoneNumber.value : this.phoneNumber,
     relationshipLabel: relationshipLabel ?? this.relationshipLabel,
-    reminderFrequencyDays: reminderFrequencyDays ?? this.reminderFrequencyDays,
+    reminderIntervalMinutes:
+        reminderIntervalMinutes ?? this.reminderIntervalMinutes,
     notes: notes ?? this.notes,
     nativeContactId: nativeContactId.present
         ? nativeContactId.value
@@ -469,9 +469,9 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
       relationshipLabel: data.relationshipLabel.present
           ? data.relationshipLabel.value
           : this.relationshipLabel,
-      reminderFrequencyDays: data.reminderFrequencyDays.present
-          ? data.reminderFrequencyDays.value
-          : this.reminderFrequencyDays,
+      reminderIntervalMinutes: data.reminderIntervalMinutes.present
+          ? data.reminderIntervalMinutes.value
+          : this.reminderIntervalMinutes,
       notes: data.notes.present ? data.notes.value : this.notes,
       nativeContactId: data.nativeContactId.present
           ? data.nativeContactId.value
@@ -494,7 +494,7 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
           ..write('name: $name, ')
           ..write('phoneNumber: $phoneNumber, ')
           ..write('relationshipLabel: $relationshipLabel, ')
-          ..write('reminderFrequencyDays: $reminderFrequencyDays, ')
+          ..write('reminderIntervalMinutes: $reminderIntervalMinutes, ')
           ..write('notes: $notes, ')
           ..write('nativeContactId: $nativeContactId, ')
           ..write('photoUri: $photoUri, ')
@@ -511,7 +511,7 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
     name,
     phoneNumber,
     relationshipLabel,
-    reminderFrequencyDays,
+    reminderIntervalMinutes,
     notes,
     nativeContactId,
     photoUri,
@@ -527,7 +527,7 @@ class ContactEntity extends DataClass implements Insertable<ContactEntity> {
           other.name == this.name &&
           other.phoneNumber == this.phoneNumber &&
           other.relationshipLabel == this.relationshipLabel &&
-          other.reminderFrequencyDays == this.reminderFrequencyDays &&
+          other.reminderIntervalMinutes == this.reminderIntervalMinutes &&
           other.notes == this.notes &&
           other.nativeContactId == this.nativeContactId &&
           other.photoUri == this.photoUri &&
@@ -541,7 +541,7 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
   final Value<String> name;
   final Value<String?> phoneNumber;
   final Value<String> relationshipLabel;
-  final Value<int> reminderFrequencyDays;
+  final Value<int> reminderIntervalMinutes;
   final Value<String> notes;
   final Value<String?> nativeContactId;
   final Value<String?> photoUri;
@@ -553,7 +553,7 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
     this.name = const Value.absent(),
     this.phoneNumber = const Value.absent(),
     this.relationshipLabel = const Value.absent(),
-    this.reminderFrequencyDays = const Value.absent(),
+    this.reminderIntervalMinutes = const Value.absent(),
     this.notes = const Value.absent(),
     this.nativeContactId = const Value.absent(),
     this.photoUri = const Value.absent(),
@@ -566,7 +566,7 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
     required String name,
     this.phoneNumber = const Value.absent(),
     this.relationshipLabel = const Value.absent(),
-    this.reminderFrequencyDays = const Value.absent(),
+    this.reminderIntervalMinutes = const Value.absent(),
     this.notes = const Value.absent(),
     this.nativeContactId = const Value.absent(),
     this.photoUri = const Value.absent(),
@@ -579,7 +579,7 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
     Expression<String>? name,
     Expression<String>? phoneNumber,
     Expression<String>? relationshipLabel,
-    Expression<int>? reminderFrequencyDays,
+    Expression<int>? reminderIntervalMinutes,
     Expression<String>? notes,
     Expression<String>? nativeContactId,
     Expression<String>? photoUri,
@@ -592,8 +592,8 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
       if (name != null) 'name': name,
       if (phoneNumber != null) 'phone_number': phoneNumber,
       if (relationshipLabel != null) 'relationship_label': relationshipLabel,
-      if (reminderFrequencyDays != null)
-        'reminder_frequency_days': reminderFrequencyDays,
+      if (reminderIntervalMinutes != null)
+        'reminder_interval_minutes': reminderIntervalMinutes,
       if (notes != null) 'notes': notes,
       if (nativeContactId != null) 'native_contact_id': nativeContactId,
       if (photoUri != null) 'photo_uri': photoUri,
@@ -610,7 +610,7 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
     Value<String>? name,
     Value<String?>? phoneNumber,
     Value<String>? relationshipLabel,
-    Value<int>? reminderFrequencyDays,
+    Value<int>? reminderIntervalMinutes,
     Value<String>? notes,
     Value<String?>? nativeContactId,
     Value<String?>? photoUri,
@@ -623,8 +623,8 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
       name: name ?? this.name,
       phoneNumber: phoneNumber ?? this.phoneNumber,
       relationshipLabel: relationshipLabel ?? this.relationshipLabel,
-      reminderFrequencyDays:
-          reminderFrequencyDays ?? this.reminderFrequencyDays,
+      reminderIntervalMinutes:
+          reminderIntervalMinutes ?? this.reminderIntervalMinutes,
       notes: notes ?? this.notes,
       nativeContactId: nativeContactId ?? this.nativeContactId,
       photoUri: photoUri ?? this.photoUri,
@@ -650,9 +650,9 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
     if (relationshipLabel.present) {
       map['relationship_label'] = Variable<String>(relationshipLabel.value);
     }
-    if (reminderFrequencyDays.present) {
-      map['reminder_frequency_days'] = Variable<int>(
-        reminderFrequencyDays.value,
+    if (reminderIntervalMinutes.present) {
+      map['reminder_interval_minutes'] = Variable<int>(
+        reminderIntervalMinutes.value,
       );
     }
     if (notes.present) {
@@ -687,7 +687,7 @@ class ContactsCompanion extends UpdateCompanion<ContactEntity> {
           ..write('name: $name, ')
           ..write('phoneNumber: $phoneNumber, ')
           ..write('relationshipLabel: $relationshipLabel, ')
-          ..write('reminderFrequencyDays: $reminderFrequencyDays, ')
+          ..write('reminderIntervalMinutes: $reminderIntervalMinutes, ')
           ..write('notes: $notes, ')
           ..write('nativeContactId: $nativeContactId, ')
           ..write('photoUri: $photoUri, ')
@@ -723,7 +723,7 @@ typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
   required String name,
   Value<String?> phoneNumber,
   Value<String> relationshipLabel,
-  Value<int> reminderFrequencyDays,
+  Value<int> reminderIntervalMinutes,
   Value<String> notes,
   Value<String?> nativeContactId,
   Value<String?> photoUri,
@@ -736,7 +736,7 @@ typedef $$ContactsTableUpdateCompanionBuilder = ContactsCompanion Function({
   Value<String> name,
   Value<String?> phoneNumber,
   Value<String> relationshipLabel,
-  Value<int> reminderFrequencyDays,
+  Value<int> reminderIntervalMinutes,
   Value<String> notes,
   Value<String?> nativeContactId,
   Value<String?> photoUri,
@@ -774,8 +774,8 @@ class $$ContactsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get reminderFrequencyDays => $composableBuilder(
-    column: $table.reminderFrequencyDays,
+  ColumnFilters<int> get reminderIntervalMinutes => $composableBuilder(
+    column: $table.reminderIntervalMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -844,8 +844,8 @@ class $$ContactsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get reminderFrequencyDays => $composableBuilder(
-    column: $table.reminderFrequencyDays,
+  ColumnOrderings<int> get reminderIntervalMinutes => $composableBuilder(
+    column: $table.reminderIntervalMinutes,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -905,8 +905,8 @@ class $$ContactsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<int> get reminderFrequencyDays => $composableBuilder(
-    column: $table.reminderFrequencyDays,
+  GeneratedColumn<int> get reminderIntervalMinutes => $composableBuilder(
+    column: $table.reminderIntervalMinutes,
     builder: (column) => column,
   );
 
@@ -971,7 +971,7 @@ class $$ContactsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String?> phoneNumber = const Value.absent(),
                 Value<String> relationshipLabel = const Value.absent(),
-                Value<int> reminderFrequencyDays = const Value.absent(),
+                Value<int> reminderIntervalMinutes = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> nativeContactId = const Value.absent(),
                 Value<String?> photoUri = const Value.absent(),
@@ -984,7 +984,7 @@ class $$ContactsTableTableManager
                 name: name,
                 phoneNumber: phoneNumber,
                 relationshipLabel: relationshipLabel,
-                reminderFrequencyDays: reminderFrequencyDays,
+                reminderIntervalMinutes: reminderIntervalMinutes,
                 notes: notes,
                 nativeContactId: nativeContactId,
                 photoUri: photoUri,
@@ -998,7 +998,7 @@ class $$ContactsTableTableManager
                 required String name,
                 Value<String?> phoneNumber = const Value.absent(),
                 Value<String> relationshipLabel = const Value.absent(),
-                Value<int> reminderFrequencyDays = const Value.absent(),
+                Value<int> reminderIntervalMinutes = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> nativeContactId = const Value.absent(),
                 Value<String?> photoUri = const Value.absent(),
@@ -1011,7 +1011,7 @@ class $$ContactsTableTableManager
                 name: name,
                 phoneNumber: phoneNumber,
                 relationshipLabel: relationshipLabel,
-                reminderFrequencyDays: reminderFrequencyDays,
+                reminderIntervalMinutes: reminderIntervalMinutes,
                 notes: notes,
                 nativeContactId: nativeContactId,
                 photoUri: photoUri,

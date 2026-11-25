@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:re_connect/models/reminder_interval.dart';
 
 import '../../backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
@@ -18,14 +19,6 @@ class ContactDetailPage extends ConsumerWidget {
 
   final int contactId;
 
-  String _frequencyText(int days) {
-    if (days == 1) return 'Every day';
-    if (days == 7) return 'Every week';
-    if (days == 14) return 'Every 2 weeks';
-    if (days == 30) return 'Every 30 days';
-    return 'Every $days days';
-  }
-
   static int _daysBetween(DateTime from, DateTime to) => DateUtils.dateOnly(
     to,
   ).difference(DateUtils.dateOnly(from)).inDays;
@@ -42,11 +35,14 @@ class ContactDetailPage extends ConsumerWidget {
   /// logged yet) + the reminder frequency.
   String _nextReminderText(ContactEntity contact, DateTime? last) {
     if (!contact.notificationsEnabled) return 'Reminders off';
+    if (ReminderInterval.isShort(contact.reminderIntervalMinutes)) {
+      return 'Short-interval test reminders active';
+    }
     final start = last ?? contact.createdAt;
     final due = DateTime(
       start.year,
       start.month,
-      start.day + contact.reminderFrequencyDays,
+      start.day + ReminderInterval.days(contact.reminderIntervalMinutes),
     );
     final days = _daysBetween(DateTime.now(), due);
     if (days < 0) {
@@ -241,7 +237,7 @@ class ContactDetailPage extends ConsumerWidget {
                     ListTile(
                       title: const Text('Reminder Frequency'),
                       subtitle: Text(
-                        '${_frequencyText(currentContact.reminderFrequencyDays)}'
+                        '${ReminderInterval.describe(currentContact.reminderIntervalMinutes)}'
                         '\n${_nextReminderText(currentContact, lastContact)}',
                       ),
                       isThreeLine: true,

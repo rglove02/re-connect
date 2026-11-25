@@ -1,0 +1,227 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'reminder_planner.dart';
+
+typedef ContactTapCallback = void Function(int contactId);
+
+class NotificationService {
+  NotificationService([FlutterLocalNotificationsPlugin? plugin]) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+
+  final FlutterLocalNotificationsPlugin _plugin;
+  bool _initialized = false;
+
+  static const _channelId = 'reach_out_reminders';
+  static const _payloadPrefix = 'contact:';
+
+  bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  bool get isSupported => _isAndroid || _isIOS;
+
+  int get maxPending => _isIOS ? 60 : 200;
+
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+  IOSFlutterLocalNotificationsPlugin? get _ios => _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+
+  // TEMP: debug helpers, remove when done
+  Future<void> debugShowNow() async {
+    debugPrint('debugShowNow: initialized=$_initialized');
+    try {
+      await _plugin.show(
+        id: 999999,
+        title: 'Test (immediate)',
+        body: 'If you see this, display works',
+        notificationDetails: _details,
+      );
+      debugPrint('debugShowNow: show() completed');
+    } catch (e, s) {
+      debugPrint('debugShowNow FAILED: $e\n$s');
+    }
+  }
+
+  Future<void> debugScheduleIn10s() async {
+    try {
+      final mode = await _scheduleMode();
+      debugPrint('debugScheduleIn10s: mode=$mode');
+      await _plugin.zonedSchedule(
+        id: 999998,
+        title: 'Test (scheduled)',
+        body: 'If you see this, the alarm path works',
+        scheduledDate: tz.TZDateTime.from(
+          DateTime.now().add(const Duration(seconds: 10)),
+          tz.UTC,
+        ),
+        notificationDetails: _details,
+        androidScheduleMode: mode,
+      );
+      debugPrint('debugScheduleIn10s: scheduled');
+    } catch (e, s) {
+      debugPrint('debugScheduleIn10s FAILED: $e\n$s');
+    }
+  }
+
+  Future<void> init({ContactTapCallback? onContactTapped}) async {
+    if (!isSupported || _initialized) {
+      return;
+    }
+
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false
+        )
+      ),
+      onDidReceiveNotificationResponse: (response) {
+        final id = _contactIdFrom(response.payload);
+        if (id != null) {
+          onContactTapped?.call(id);
+        }
+      }
+    );
+    _initialized = true;
+  }
+
+  Future<int?> launchContactId() async {
+    if (!_initialized) {
+      return null;
+    }
+    
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    
+    if (details == null || !details.didNotificationLaunchApp) {
+      return null;
+    }
+    
+    return _contactIdFrom(details.notificationResponse?.payload);
+  }
+
+  Future<bool> areNotificationsAllowed() async {
+    if (!_initialized) {
+      return false;
+    }
+    try {
+      if (_isAndroid) {
+        return await _android?.areNotificationsEnabled() ?? false;
+      }
+      final options = await _ios?.checkPermissions();
+      return options?.isEnabled ?? false;
+    } on PlatformException catch (e) {
+      debugPrint('Could not read permission: $e');
+      return false;
+    }
+  }
+
+  Future<bool> requestPermissions({bool needsExactTiming = false}) async {
+    if (!_initialized) {
+      return false;
+    }
+    try {
+      if (_isAndroid) {
+        final android = _android;
+        final granted = await android?.requestNotificationsPermission() ?? await areNotificationsAllowed();
+        if (granted && needsExactTiming && !(await android?.canScheduleExactNotifications() ?? false)) {
+          await android?.requestExactAlarmsPermission();
+        }
+        return granted;
+      }
+      return await _ios?.requestPermissions(alert: true, badge: true, sound: true) ?? false;
+    } on PlatformException catch (e) {
+      debugPrint('Notification permission request failed:$e');
+      return false;
+    }
+  }
+
+  Future<void> replaceAll(List<PlannedReminder> plan) async {
+    if (!_initialized) {
+      return;
+    }
+
+    await _plugin.cancelAllPendingNotifications();
+    if (plan.isEmpty) {
+      return;
+    }
+
+    final mode = await _scheduleMode();
+    final usedIds = <int>{};
+
+    for (final reminder in plan) {
+      final id = _uniqueId(reminder, usedIds);
+      try {
+        await _schedule(id, reminder, mode);
+      } on PlatformException catch (e) {
+        if (mode == AndroidScheduleMode.inexactAllowWhileIdle) {
+          debugPrint('Could not schedule reminder $id: $e');
+          continue;
+        }
+        try {
+          await _schedule(id, reminder, AndroidScheduleMode.inexactAllowWhileIdle);
+        } on PlatformException catch (e2) {
+          debugPrint('Could not schedule reminder $id: $e2');
+        }
+      }
+    }
+  }
+
+  Future<void> _schedule(
+    int id,
+    PlannedReminder reminder,
+    AndroidScheduleMode mode
+  ) {
+    return _plugin.zonedSchedule(
+      id: id,
+      title: 'Reach out to ${reminder.contactName}',
+      body: "It's been a while, say hi!",
+      scheduledDate: tz.TZDateTime.from(reminder.fireAt, tz.UTC),
+      notificationDetails: _details, androidScheduleMode: mode,
+      payload: '$_payloadPrefix${reminder.contactId}',
+    );
+  }
+
+  Future<AndroidScheduleMode> _scheduleMode() async {
+    if (!_isAndroid) {
+      return AndroidScheduleMode.exactAllowWhileIdle;
+    }
+
+    final canExact = await _android?.canScheduleExactNotifications() ?? false;
+    return canExact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
+  static const _details = NotificationDetails(
+    android: AndroidNotificationDetails(
+      _channelId,
+      'Reach-out reminders',
+      channelDescription: 'Reminders to get in touch with your contacts',
+      importance: Importance.high,
+      priority: Priority.high,
+      category: AndroidNotificationCategory.reminder
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+      threadIdentifier: 'reach-out-reminders'
+    )
+  );
+
+  int _uniqueId(PlannedReminder r, Set<int> used) {
+    final minute = r.fireAt.millisecondsSinceEpoch ~/ 60000;
+    var id = ((r.contactId * 7919) ^ minute) & 0x7FFFFFFF;
+    while (!used.add(id)) {
+      id = (id + 1) & 0x7FFFFFFF;
+    }
+    return id;
+  }
+
+  int? _contactIdFrom(String? payload) {
+    if (payload == null || !payload.startsWith(_payloadPrefix)) {
+      return null;
+    }
+    return int.tryParse(payload.substring(_payloadPrefix.length));
+  }
+}
