@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../backend/contacts_repository.dart';
 import '../../../backend/interactions_providers.dart';
+import '../../../backend/reminders/reminder_providers.dart';
 import '../../../models/interaction.dart';
 
 /// Opens the "Log interaction" form as a bottom sheet.
@@ -58,6 +60,7 @@ class _LogInteractionSheetState extends ConsumerState<_LogInteractionSheet> {
       await ref
           .read(interactionsRepositoryProvider)
           .log(contactId: widget.contact.id, type: type, note: _note.text);
+      unawaited(ref.read(reminderSchedulerProvider).sync());
       navigator.pop();
       messenger.showSnackBar(
         const SnackBar(content: Text('Interaction logged.')),
