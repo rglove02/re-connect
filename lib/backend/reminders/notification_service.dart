@@ -14,6 +14,8 @@ class NotificationService {
 
   static const _channelId = 'reach_out_reminders';
   static const _payloadPrefix = 'contact:';
+  static const actionCallNow = 'call_now';
+  static const actionReachedOut = 'reached_out';
 
   bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
@@ -26,16 +28,17 @@ class NotificationService {
   IOSFlutterLocalNotificationsPlugin? get _ios => _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
 
   // TEMP: debug helpers, remove when done
-  Future<void> debugShowNow() async {
+  Future<void> debugShowNow(int contactId, String contactName) async {
     debugPrint('debugShowNow: initialized=$_initialized supported=$isSupported');
     try {
       final granted = await requestPermissions(needsExactTiming: true);
       debugPrint('debugShowNow: permission granted=$granted');
       await _plugin.show(
         id: 999999,
-        title: 'Test (immediate)',
-        body: 'If you see this, display works',
+        title: 'Reminder to call $contactName',
+        body: 'Testing: Choosing a random contact',
         notificationDetails: _details,
+        payload: '$_payloadPrefix$contactId',
       );
       debugPrint('debugShowNow: show() completed');
     } catch (e, s) {
@@ -43,7 +46,7 @@ class NotificationService {
     }
   }
 
-  Future<void> debugScheduleIn10s() async {
+  Future<void> debugScheduleIn10s(int contactId, String contactName) async {
     try {
       final granted = await requestPermissions(needsExactTiming: true);
       debugPrint('debugScheduleIn10s: permission granted=$granted');
@@ -51,14 +54,15 @@ class NotificationService {
       debugPrint('debugScheduleIn10s: mode=$mode');
       await _plugin.zonedSchedule(
         id: 999998,
-        title: 'Test (scheduled)',
-        body: 'If you see this, the alarm path works',
+        title: 'Reminder to call $contactName',
+        body: 'Testing: Choosing a random contact',
         scheduledDate: tz.TZDateTime.from(
           DateTime.now().add(const Duration(seconds: 10)),
           tz.UTC,
         ),
         notificationDetails: _details,
         androidScheduleMode: mode,
+        payload: '$_payloadPrefix$contactId',
       );
       debugPrint('debugScheduleIn10s: scheduled');
     } catch (e, s) {
@@ -66,14 +70,18 @@ class NotificationService {
     }
   }
 
-  Future<void> init({ContactTapCallback? onContactTapped}) async {
+  Future<void> init({
+    ContactTapCallback? onContactTapped,
+    ContactTapCallback? onCallNow,
+    ContactTapCallback? onReachedOut,
+  }) async {
     if (!isSupported || _initialized) {
       return;
     }
 
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_logo'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
@@ -82,8 +90,16 @@ class NotificationService {
       ),
       onDidReceiveNotificationResponse: (response) {
         final id = _contactIdFrom(response.payload);
-        if (id != null) {
-          onContactTapped?.call(id);
+        if (id == null) {
+          return;
+        }
+        switch (response.actionId) {
+          case actionCallNow:
+            onCallNow?.call(id);
+          case actionReachedOut:
+            onReachedOut?.call(id);
+          default:
+            onContactTapped?.call(id);
         }
       }
     );
@@ -178,7 +194,7 @@ class NotificationService {
   ) {
     return _plugin.zonedSchedule(
       id: id,
-      title: 'Reach out to ${reminder.contactName}',
+      title: 'Reminder to call ${reminder.contactName}',
       body: "It's been a while, say hi!",
       scheduledDate: tz.TZDateTime.from(reminder.fireAt, tz.UTC),
       notificationDetails: _details, androidScheduleMode: mode,
@@ -202,7 +218,20 @@ class NotificationService {
       channelDescription: 'Reminders to get in touch with your contacts',
       importance: Importance.high,
       priority: Priority.high,
-      category: AndroidNotificationCategory.reminder
+      category: AndroidNotificationCategory.reminder,
+      icon: 'ic_stat_logo',
+      actions: <AndroidNotificationAction>[
+        AndroidNotificationAction(
+          actionCallNow,
+          'Call now',
+          showsUserInterface: true,
+        ),
+        AndroidNotificationAction(
+          actionReachedOut,
+          'I already reached out',
+          showsUserInterface: true,
+        ),
+      ],
     ),
     iOS: DarwinNotificationDetails(
       presentAlert: true,

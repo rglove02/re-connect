@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flat white silhouette of assets/images/logo.svg, used as the small notification icon.
+     Group transform maps the SVG's nested transforms into the 829x838 viewport. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="829"
+    android:viewportHeight="838">
+    <group
+        android:scaleX="0.75357"
+        android:scaleY="0.75357"
+        android:translateX="-705.462"
+        android:translateY="-243.322">
+        <!-- speech-bubble outline with tail -->
+        <path
+            android:pathData="M1937.669,595.285C1986.11,674.493 2014.038,767.586 2014.038,867.149C2014.038,1155.327 1780.074,1389.291 1491.896,1389.291C1383.898,1389.291 1283.515,1356.432 1200.207,1300.175L958.276,1412.198L1068.934,1173.216C1006.551,1087.195 969.754,981.435 969.754,867.149C969.754,578.971 1203.718,345.007 1491.896,345.007C1532.964,345.007 1572.931,349.759 1611.277,358.742"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="44.23"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- top orb -->
+        <path
+            android:pathData="M1763.737,421.362C1786.428,392.558 1821.618,374.051 1861.097,374.051C1929.467,374.051 1984.975,429.559 1984.975,497.93C1984.975,537.406 1966.47,572.594 1937.669,595.285C1916.588,611.894 1889.991,621.808 1861.097,621.808C1792.726,621.808 1737.218,566.3 1737.218,497.93C1737.218,469.038 1747.131,442.442 1763.737,421.362Z"
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="44.23" />
+        <!-- connector between orb and inner ring -->
+        <path
+            android:pathData="M1585.661,777.661L1774.177,586.196"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="44.23"
+            android:strokeLineCap="round" />
+        <!-- inner ring, center (1500,867.15) r=123.9 -->
+        <path
+            android:pathData="M1376.1,867.15a123.9,123.9 0 1,0 247.8,0a123.9,123.9 0 1,0 -247.8,0"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="44.23" />
+        <!-- small dots, r=47 -->
+        <path
+            android:pathData="M1814.1,1236.35a47,47 0 1,0 94,0a47,47 0 1,0 -94,0"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M1901.7,410.3a47,47 0 1,0 94,0a47,47 0 1,0 -94,0"
+            android:fillColor="#FFFFFF" />
+    </group>
+</vector>
