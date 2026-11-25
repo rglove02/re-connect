@@ -43,6 +43,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: const HomeHeader(),
       // TEMP: notification debug buttons, remove when done
       floatingActionButton: Consumer(
         builder: (context, ref, _) {
@@ -66,6 +67,7 @@ class _HomePageState extends State<HomePage> {
         },
       ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
 

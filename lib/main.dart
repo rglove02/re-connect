@@ -46,9 +46,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-      ),
+      theme: appTheme,
       builder: (context, child) => ReminderSync(child: child ?? const SizedBox.shrink()),
       home: const NavBar(),
     );
