@@ -162,6 +162,78 @@ class _NotifAdvPageState extends ConsumerState<NotifAdvPage>
     }
   }
 
+  // Asks first, since this cannot be undone.
+  Future<void> _confirmReset() async {
+    var deleteCustom = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Reset notification settings?'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Time slots, limits and relationship reminders go back to '
+                  'their defaults. Your contacts keep their own reminder '
+                  'settings.',
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Delete relationships I created'),
+                  subtitle: const Text(
+                    'Contacts in them are kept, with no relationship',
+                  ),
+                  value: deleteCustom,
+                  onChanged: (value) =>
+                      setDialogState(() => deleteCustom = value),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Reset'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    await _reset(deleteCustom: deleteCustom);
+  }
+
+  Future<void> _reset({required bool deleteCustom}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(appDatabaseProvider)
+          .resetRelationshipTypes(deleteCustom: deleteCustom);
+      if (!mounted) return;
+      ref.invalidate(relationshipTypesProvider);
+      await _save(const NotificationSettings());
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Notification settings reset.')),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not reset settings.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final groups = ref.watch(relationshipTypesProvider);
@@ -171,7 +243,11 @@ class _NotifAdvPageState extends ConsumerState<NotifAdvPage>
       body: settings == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+              // Setting a padding replaces the automatic one, so add room
+              // for the phone's navigation bar or home indicator.
+              padding: EdgeInsets.only(
+                bottom: 24 + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 if (_notificationsBlocked)
                   const Padding(
@@ -271,6 +347,17 @@ class _NotifAdvPageState extends ConsumerState<NotifAdvPage>
                             : () => _deleteRelationship(entry.key),
                       ),
                   ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 32, 16, 0),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                    onPressed: _confirmReset,
+                    icon: const Icon(Icons.restart_alt),
+                    label: const Text('Reset to defaults'),
+                  ),
                 ),
               ],
             ),

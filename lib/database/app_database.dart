@@ -21,10 +21,18 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 5;
 
+  // Built-in relationships and their starting reminder frequencies, in days.
+  static const defaultRelationshipDays = {
+    'Family': 7,
+    'Friend': 14,
+    'Acquaintance': 30,
+    'Colleague': 14,
+  };
+
   // Independent relationship types, including types with no contacts.
   Future<void> _createRelationshipTypes() async {
     await customStatement('CREATE TABLE IF NOT EXISTS relationship_types (name TEXT PRIMARY KEY COLLATE NOCASE, days INTEGER NOT NULL CHECK(days > 0))');
-    for (final entry in {'Family': 7, 'Friend': 14, 'Acquaintance': 30, 'Colleague': 14}.entries) {
+    for (final entry in defaultRelationshipDays.entries) {
       await customStatement('INSERT OR IGNORE INTO relationship_types VALUES (?, ?)', [entry.key, entry.value]);
     }
     await customStatement("INSERT OR IGNORE INTO relationship_types SELECT trim(relationship_label), 14 FROM contacts WHERE trim(relationship_label) <> ''");
@@ -75,6 +83,21 @@ class AppDatabase extends _$AppDatabase {
       );
     });
   }
+
+  // Puts the built-in relationships back to their starting frequencies. With
+  // [deleteCustom], also deletes every other relationship.
+  Future<void> resetRelationshipTypes({required bool deleteCustom}) =>
+      transaction(() async {
+        for (final entry in defaultRelationshipDays.entries) {
+          await updateRelationshipFrequency(entry.key, entry.value);
+        }
+        if (deleteCustom) {
+          // Built-in relationships are skipped by deleteRelationshipType.
+          for (final name in (await loadRelationshipTypes()).keys) {
+            await deleteRelationshipType(name);
+          }
+        }
+      });
 
   @override // this is for how the database knows when to be created or when to persist between schema upgrades / new versions of the app
   MigrationStrategy get migration => MigrationStrategy(
