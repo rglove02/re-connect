@@ -1,90 +1,149 @@
 import 'package:flutter/material.dart';
 
-//  A stateless widget that represents the support page of the app, providing users with contact options and frequently asked questions.
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Support')),
+      appBar: AppBar(
+        title: const Text('Support'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Need help?',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          // Frequently asked questions
+          Text(
+            'Frequently Asked Questions',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Reach out to us through any of the channels below, or browse '
-            'the FAQs for quick answers.',
-            style: TextStyle(height: 1.5),
-          ),
-          const SizedBox(height: 24),
 
-          Card(
+          const Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.email_outlined),
-                  title: const Text('Email support'),
-                  subtitle: const Text('support@example.com'),
-                  onTap: () {
-                    // TODO: open mail client via url_launcher
-                  },
+                ExpansionTile(
+                  title: Text('How do I change a reminder frequency?'),
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Open a contact, edit their contact details, '
+                        'select a new reminder frequency and save your changes.',
+                      ),
+                    ),
+                  ],
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.language),
-                  title: const Text('Help center'),
-                  subtitle: const Text('example.com/help'),
-                  onTap: () {
-                    // TODO: launch URL
-                  },
+
+                ExpansionTile(
+                  title: Text('How do I delete a specific contact?'),
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Open the contact details page, scroll to the '
+                        'bottom and select Delete Contact.',
+                      ),
+                    ),
+                  ],
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.bug_report_outlined),
-                  title: const Text('Report a bug'),
-                  subtitle: const Text('Tell us what went wrong'),
-                  onTap: () {
-                    // TODO: open a form or prefilled email
-                  },
+
+                ExpansionTile(
+                  title: Text(
+                    'Does deleting a contact delete them from my phone?',
+                  ),
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'No. Deleting a contact from RE:Connect only '
+                        'removes them from the app.',
+                      ),
+                    ),
+                  ],
+                ),
+
+                ExpansionTile(
+                  title: Text('How do I import contacts?'),
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Open the Contacts page, select Import from phone '
+                        'and choose the contacts you want to import.',
+                      ),
+                    ),
+                  ],
+                ),
+
+                ExpansionTile(
+                  title: Text('How do I log an interaction?'),
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Open a contact\'s details and select Log Interaction. '
+                        'You can record how you contacted them and add notes.',
+                      ),
+                    ),
+                  ],
+                ),
+
+                ExpansionTile(
+                  title: Text('Where is my information stored?'),
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Your contacts, notes and interaction history '
+                        'are stored locally on your device.',
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
 
           const SizedBox(height: 24),
-          const Text(
-            'Frequently Asked Questions',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+
+          // Explains the permissions used by the app
+          Text(
+            'App Permissions',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
-          ExpansionTile(
-            title: const Text('How do I reset my password?'),
-            children: const [
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Text(
-                  'Go to the login screen and tap "Forgot password". '
-                  'You will receive a reset link by email.',
+
+          const Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.contacts_outlined),
+                  title: Text('Contacts'),
+                  subtitle: Text(
+                    'Allows RE:Connect to import existing contacts '
+                    'from your phone.',
+                  ),
                 ),
-              ),
-            ],
+
+                Divider(height: 1),
+
+                ListTile(
+                  leading: Icon(Icons.notifications_outlined),
+                  title: Text('Notifications'),
+                  subtitle: Text(
+                    'Allows RE:Connect to send reminders when '
+                    'it is time to reach out to someone.',
+                  ),
+                ),
+              ],
+            ),
           ),
-          ExpansionTile(
-            title: const Text('How do I delete my data?'),
-            children: const [
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Text(
-                  'Open Settings, then tap "Delete Account Data" and '
-                  'confirm the prompt.',
-                ),
-              ),
-            ],
+
+          const SizedBox(height: 8),
+
+          const Text(
+            'You can manage app permissions through your device settings.',
           ),
         ],
       ),

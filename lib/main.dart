@@ -6,6 +6,7 @@ import 'backend/reminders/reminder_providers.dart';
 import 'backend/reminders/reminder_sync.dart';
 import 'frontend/contacts_page/contacts_details_page.dart';
 import 'frontend/nav_bar/nav_bar.dart';
+import 'frontend/theme/app_theme.dart';
 
 
 final _navigatorKey = GlobalKey<NavigatorState>();
