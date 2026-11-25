@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../contacts_repository.dart' show ContactEntity;
 import '../interactions_repository.dart';
+import 'notification_preferences.dart';
 import 'notification_service.dart';
 import 'reminder_planner.dart';
 
@@ -10,17 +11,20 @@ class ReminderScheduler {
     required NotificationService notifications,
     required InteractionsRepository interactions,
     required Future<List<ContactEntity>> Function() loadContacts,
+    required NotificationPreferences preferences,
     ReminderPlanner planner = const ReminderPlanner(),
     DateTime Function() clock = DateTime.now,
   }) : _notifications = notifications,
   _interactions = interactions,
   _loadContacts = loadContacts,
+  _preferences = preferences,
   _planner = planner,
   _clock = clock;
 
   final NotificationService _notifications;
   final InteractionsRepository _interactions;
   final Future<List<ContactEntity>> Function() _loadContacts;
+  final NotificationPreferences _preferences;
   final ReminderPlanner _planner;
   final DateTime Function() _clock;
 
@@ -34,6 +38,11 @@ class ReminderScheduler {
   Future<void> _run() async {
     try {
       if (!_notifications.isSupported) {
+        return;
+      }
+      if (!await _preferences.loadPushEnabled()) {
+        // Cancels everything that is still pending.
+        await _notifications.replaceAll(const []);
         return;
       }
       if (!await _notifications.areNotificationsAllowed()) {
