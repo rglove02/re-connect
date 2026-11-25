@@ -148,10 +148,73 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     }
   }
 
+  // Create a saved relationship with its own default frequency.
+  Key _relationshipDropdownKey = UniqueKey();
+
+  Future<void> _createRelationship() async {
+    String name = '';
+    int days = 14;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('New relationship'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Relationship name'),
+                onChanged: (value) => setDialogState(() => name = value.trim()),
+              ),
+              DropdownButtonFormField<int>(
+                initialValue: days,
+                decoration: const InputDecoration(labelText: 'Default reminder frequency'),
+                // Relationship defaults are whole days, so skip the short test intervals.
+                items: [for (final minutes in ReminderInterval.presets)
+                  if (!ReminderInterval.isShort(minutes))
+                    DropdownMenuItem(
+                      value: ReminderInterval.days(minutes),
+                      child: Text(ReminderInterval.chipLabel(minutes)),
+                    )],
+                onChanged: (value) => setDialogState(() => days = value ?? 14),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            TextButton(onPressed: name.isEmpty ? null : () => Navigator.pop(dialogContext, true), child: const Text('Add')),
+          ],
+        ),
+      ),
+    );
+    if (result != true || !mounted) return;
+    try {
+      final db = ref.read(appDatabaseProvider);
+      await db.createRelationshipType(name, days);
+      final types = await db.loadRelationshipTypes();
+      if (!mounted) return;
+      ref.invalidate(relationshipTypesProvider);
+      final savedName = types.keys.firstWhere((tag) => tag.toLowerCase() == name.toLowerCase());
+      setState(() {
+        _label.text = savedName;
+        _intervalMinutes = types[savedName]! * ReminderInterval.minutesPerDay;
+      });
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not create relationship.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final fromPhone = widget.existing?.nativeContactId != null;
     final reminderOptions = {...ReminderInterval.presets, _intervalMinutes}.toList()..sort();
+
+    final types = ref.watch(relationshipTypesProvider).asData?.value ?? <String, int>{};
+    final availableTags = {for (final name in types.keys) name.toLowerCase(): name};
+    if (_label.text.trim().isNotEmpty) {
+      availableTags.putIfAbsent(_label.text.trim().toLowerCase(), () => _label.text.trim());
+    }
 
     return PopScope(
       canPop: _allowPop || (!_saving && !_hasUnsavedChanges),
@@ -215,15 +278,34 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                 },
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _label,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Relationship',
-                  hintText: 'Friend, sister, coworker',
-                  border: OutlineInputBorder()
-                ),
+              DropdownButtonFormField<String>(
+                key: _relationshipDropdownKey,
+                initialValue: _label.text.trim().toLowerCase(),
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Relationship', border: OutlineInputBorder()),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('No relationship')),
+                  for (final entry in availableTags.entries)
+                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                  const DropdownMenuItem<String>(
+                    value: null,
+                    child: Text('+ Create new relationship'),
+                  ),
+                ],
+                onChanged: (value) async {
+                  if (value == null) {
+                    await _createRelationship();
+                    if (mounted) {
+                      setState(() => _relationshipDropdownKey = UniqueKey());
+                    }
+                    return;
+                  }
+                  setState(() {
+                    _label.text = availableTags[value] ?? '';
+                    final days = types[_label.text];
+                    if (days != null) _intervalMinutes = days * ReminderInterval.minutesPerDay;
+                  });
+                },
               ),
               const SizedBox(height: 24),
 
