@@ -121,7 +121,7 @@ class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateM
             contact: contact,
             size: ContactMap.bubbleSize,
             onTap: () => widget.onContactTapped?.call(contact),
-            outlineColor: widget.tagColors[contact.tag],
+            outlineColor: widget.tagColors[contact.tag?.toLowerCase()],
           ),
          };
 
