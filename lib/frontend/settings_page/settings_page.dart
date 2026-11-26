@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../notification_page/notif_type_page.dart';
+import 'debug_notification_tools.dart';
 import 'policy_page.dart';
 import 'support_page.dart';
 
@@ -77,6 +78,9 @@ class _SettingsPageState extends State<SettingsPage> {
             trailing: const Icon(Icons.chevron_right),
             onTap: _confirmDeleteAccountData,
           ),
+          const Divider(height: 1),
+          // TEMP: notification debug buttons, remove when done
+          const DebugNotificationTools(),
         ],
       ),
     );

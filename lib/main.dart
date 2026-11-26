@@ -27,7 +27,6 @@ Future<void> main() async {
     onCallNow: _callNow,
     onReachedOut: _reachedOut,
   );
-  final launchContactId = await notifications.launchContactId();
 
   runApp(
     UncontrolledProviderScope(
@@ -36,9 +35,10 @@ Future<void> main() async {
     )
   );
 
-  if (launchContactId != null) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openContact(launchContactId));
-  }
+  // A tap or action button that started the app runs once the UI exists.
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => notifications.handleLaunchNotification(),
+  );
 }
 
 void _openContact(int contactId) {

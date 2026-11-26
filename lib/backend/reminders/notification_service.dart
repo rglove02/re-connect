@@ -16,6 +16,12 @@ class NotificationService {
   static const _payloadPrefix = 'contact:';
   static const actionCallNow = 'call_now';
   static const actionReachedOut = 'reached_out';
+  static const _iosCategoryId = 'reach_out_reminder';
+  static const _refreshNoticeId = 999997;
+  static const _callNowLabel = 'Call now';
+  static const _reachedOutLabel = 'I already reached out';
+
+  void Function(NotificationResponse response)? _onResponse;
 
   bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
@@ -79,45 +85,70 @@ class NotificationService {
       return;
     }
 
+    void onResponse(NotificationResponse response) {
+      final id = _contactIdFrom(response.payload);
+      if (id == null) {
+        return;
+      }
+      switch (response.actionId) {
+        case actionCallNow:
+          onCallNow?.call(id);
+        case actionReachedOut:
+          onReachedOut?.call(id);
+        default:
+          onContactTapped?.call(id);
+      }
+    }
+    _onResponse = onResponse;
+
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@drawable/ic_stat_logo'),
+      settings: InitializationSettings(
+        android: const AndroidInitializationSettings('@drawable/ic_stat_logo'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
-          requestSoundPermission: false
+          requestSoundPermission: false,
+          // The iOS equivalent of the Android action buttons. "foreground"
+          // opens the app, like showsUserInterface on Android.
+          notificationCategories: [
+            DarwinNotificationCategory(
+              _iosCategoryId,
+              actions: [
+                DarwinNotificationAction.plain(
+                  actionCallNow,
+                  _callNowLabel,
+                  options: {DarwinNotificationActionOption.foreground},
+                ),
+                DarwinNotificationAction.plain(
+                  actionReachedOut,
+                  _reachedOutLabel,
+                  options: {DarwinNotificationActionOption.foreground},
+                ),
+              ],
+            ),
+          ],
         )
       ),
-      onDidReceiveNotificationResponse: (response) {
-        final id = _contactIdFrom(response.payload);
-        if (id == null) {
-          return;
-        }
-        switch (response.actionId) {
-          case actionCallNow:
-            onCallNow?.call(id);
-          case actionReachedOut:
-            onReachedOut?.call(id);
-          default:
-            onContactTapped?.call(id);
-        }
-      }
+      onDidReceiveNotificationResponse: onResponse,
     );
     _initialized = true;
   }
 
-  Future<int?> launchContactId() async {
+  /// If a notification tap or action button started the app, runs the matching
+  /// callback given to [init]. Call once the UI is ready.
+  Future<void> handleLaunchNotification() async {
     if (!_initialized) {
-      return null;
+      return;
     }
-    
+
     final details = await _plugin.getNotificationAppLaunchDetails();
-    
-    if (details == null || !details.didNotificationLaunchApp) {
-      return null;
+    final response = details?.notificationResponse;
+
+    if (details == null || !details.didNotificationLaunchApp || response == null) {
+      return;
     }
-    
-    return _contactIdFrom(details.notificationResponse?.payload);
+
+    _onResponse?.call(response);
   }
 
   Future<bool> areNotificationsAllowed() async {
@@ -156,21 +187,55 @@ class NotificationService {
     }
   }
 
-  Future<void> replaceAll(List<PlannedReminder> plan) async {
+  /// Replaces the pending notifications with [plan]. Pending ones matching
+  /// [keep] are left in place. Day-based reminders are scheduled inexactly
+  /// unless [exact] is set. [refreshAt] is when to ask the user to open the
+  /// app, so that more reminders get scheduled.
+  Future<void> replaceAll(
+    List<PlannedReminder> plan, {
+    List<ReminderRecord> keep = const [],
+    bool exact = false,
+    DateTime? refreshAt,
+  }) async {
     if (!_initialized) {
       return;
     }
 
-    await _plugin.cancelAllPendingNotifications();
+    final usedIds = <int>{_refreshNoticeId};
+    if (keep.isEmpty) {
+      await _plugin.cancelAllPendingNotifications();
+    } else {
+      final keepIds = {for (final r in keep) _baseId(r.contactId, r.fireAt)};
+      for (final pending in await _plugin.pendingNotificationRequests()) {
+        if (keepIds.contains(pending.id)) {
+          usedIds.add(pending.id);
+        } else {
+          await _plugin.cancel(id: pending.id);
+        }
+      }
+    }
     if (plan.isEmpty) {
       return;
     }
 
-    final mode = await _scheduleMode();
-    final usedIds = <int>{};
+    final preciseMode = await _scheduleMode();
+
+    if (refreshAt != null) {
+      try {
+        await _scheduleRefreshNotice(
+          refreshAt,
+          exact ? preciseMode : AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      } on PlatformException catch (e) {
+        debugPrint('Could not schedule the refresh notice: $e');
+      }
+    }
 
     for (final reminder in plan) {
       final id = _uniqueId(reminder, usedIds);
+      final mode = exact || reminder.isShort
+          ? preciseMode
+          : AndroidScheduleMode.inexactAllowWhileIdle;
       try {
         await _schedule(id, reminder, mode);
       } on PlatformException catch (e) {
@@ -202,6 +267,18 @@ class NotificationService {
     );
   }
 
+  // Has no payload or action buttons, so tapping it just opens the app.
+  Future<void> _scheduleRefreshNotice(DateTime at, AndroidScheduleMode mode) {
+    return _plugin.zonedSchedule(
+      id: _refreshNoticeId,
+      title: 'Keep your reminders coming',
+      body: 'Open RE:Connect to schedule your next reminders.',
+      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      notificationDetails: _refreshNoticeDetails,
+      androidScheduleMode: mode,
+    );
+  }
+
   Future<AndroidScheduleMode> _scheduleMode() async {
     if (!_isAndroid) {
       return AndroidScheduleMode.exactAllowWhileIdle;
@@ -210,6 +287,24 @@ class NotificationService {
     final canExact = await _android?.canScheduleExactNotifications() ?? false;
     return canExact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
   }
+
+  static const _refreshNoticeDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      _channelId,
+      'Reach-out reminders',
+      channelDescription: 'Reminders to get in touch with your contacts',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: 'ic_stat_logo',
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+      threadIdentifier: 'reach-out-reminders',
+    )
+  );
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -223,12 +318,12 @@ class NotificationService {
       actions: <AndroidNotificationAction>[
         AndroidNotificationAction(
           actionCallNow,
-          'Call now',
+          _callNowLabel,
           showsUserInterface: true,
         ),
         AndroidNotificationAction(
           actionReachedOut,
-          'I already reached out',
+          _reachedOutLabel,
           showsUserInterface: true,
         ),
       ],
@@ -238,13 +333,18 @@ class NotificationService {
       presentBanner: true,
       presentList: true,
       presentSound: true,
-      threadIdentifier: 'reach-out-reminders'
+      threadIdentifier: 'reach-out-reminders',
+      categoryIdentifier: _iosCategoryId,
     )
   );
 
+  int _baseId(int contactId, DateTime fireAt) {
+    final minute = fireAt.millisecondsSinceEpoch ~/ 60000;
+    return ((contactId * 7919) ^ minute) & 0x7FFFFFFF;
+  }
+
   int _uniqueId(PlannedReminder r, Set<int> used) {
-    final minute = r.fireAt.millisecondsSinceEpoch ~/ 60000;
-    var id = ((r.contactId * 7919) ^ minute) & 0x7FFFFFFF;
+    var id = _baseId(r.contactId, r.fireAt);
     while (!used.add(id)) {
       id = (id + 1) & 0x7FFFFFFF;
     }

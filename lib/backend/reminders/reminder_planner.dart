@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:re_connect/models/reminder_interval.dart';
+import 'package:re_connect/models/time_slot.dart';
 
 import '../contacts_repository.dart' show ContactEntity;
 
@@ -7,36 +10,58 @@ class PlannedReminder {
     required this.contactId,
     required this.contactName,
     required this.fireAt,
+    this.isShort = false,
   });
 
   final int contactId;
   final String contactName;
   final DateTime fireAt;
+
+  /// Minute-based test reminders, which ignore time slots and the daily limit.
+  final bool isShort;
 }
+
+/// A day-based reminder that was planned earlier.
+///
+/// Once its time has passed it counts as sent.
+typedef ReminderRecord = ({int contactId, DateTime fireAt});
 
 class ReminderPlanner {
   const ReminderPlanner({
-    this.reminderHour = 10,
-    this.longWindow = 3,
+    this.horizonDays = 90,
     this.shortWindow = 20,
-    this.maxLongRemindersPerDay = 5,
     this.minLeadTime = const Duration(seconds: 5)
   });
 
-  final int reminderHour;
-  final int longWindow;
+  /// How many days ahead day-based reminders are planned.
+  final int horizonDays;
   final int shortWindow;
-  final int maxLongRemindersPerDay;
   final Duration minLeadTime;
 
+  static const defaultDailyLimit = 5;
+  static const minDailyLimit = 1;
+  static const maxDailyLimit = 10;
+
+  // How many reminders may share one fire time.
+  static const defaultPerTime = 2;
+  static const minPerTime = 1;
+  static const maxPerTime = 5;
+
+  /// [windows] must be in day order and not overlap. [alreadyReminded] holds the
+  /// reminders already sent, at least the latest for each contact. A contact is
+  /// next due one interval after being reached or reminded, whichever is later.
   List<PlannedReminder> plan({
     required Iterable<ContactEntity> contacts,
     required DateTime now,
     required Map<int, DateTime?> lastContactedAt,
-    required int budget,  
+    required int budget,
+    List<TimeWindow>? windows,
+    int dailyLimit = defaultDailyLimit,
+    int perTime = defaultPerTime,
+    Iterable<ReminderRecord> alreadyReminded = const [],
   }) {
     final short = <PlannedReminder>[];
-    final longCandidates = <_LongCandidate>[];
+    final daily = <ContactEntity>[];
 
     for (final c in contacts) {
       if (!c.notificationsEnabled) {
@@ -46,12 +71,22 @@ class ReminderPlanner {
       if (ReminderInterval.isShort(c.reminderIntervalMinutes)) {
         short.addAll(_shortOccurences(c, now, lastContactedAt[c.id]));
       } else {
-        longCandidates.addAll(_longOccurences(c, now, lastContactedAt[c.id]));
+        daily.add(c);
       }
     }
 
-    final all = <PlannedReminder>[...short, ..._capPerDay(longCandidates)]
-      ..sort((a, b) {
+    final all = <PlannedReminder>[
+      ...short,
+      ..._dailyOccurrences(
+        contacts: daily,
+        now: now,
+        lastContactedAt: lastContactedAt,
+        windows: windows ?? TimeSlot.windowsFor(const {}),
+        dailyLimit: dailyLimit.clamp(minDailyLimit, maxDailyLimit),
+        perTime: perTime.clamp(minPerTime, maxPerTime),
+        alreadyReminded: alreadyReminded,
+      ),
+    ]..sort((a, b) {
         final byTime = a.fireAt.compareTo(b.fireAt);
         return byTime != 0 ? byTime : a.contactId.compareTo(b.contactId);
       });
@@ -63,76 +98,132 @@ class ReminderPlanner {
     final every = Duration(minutes: c.reminderIntervalMinutes);
     final anchor = lastContact ?? c.createdAt;
     final earliest = now.add(minLeadTime);
-    
+
     final elapsed = earliest.difference(anchor);
     var k = elapsed.isNegative ? 1 : (elapsed.inMicroseconds ~/ every.inMicroseconds) + 1;
 
     return [
-      for (var i = 1; i <= shortWindow; i++)
+      for (var i = 0; i < shortWindow; i++)
       PlannedReminder(
         contactId: c.id,
         contactName: c.name,
-        fireAt: anchor.add(every * (k + i))
+        fireAt: anchor.add(every * (k + i)),
+        isShort: true,
       )
     ];
   }
 
-  List<_LongCandidate> _longOccurences(
-    ContactEntity c, DateTime now, DateTime? lastContact
-  ) {
-    final days = ReminderInterval.days(c.reminderIntervalMinutes);
-    final anchor = lastContact ?? c.createdAt;
-
-    final due = DateTime(anchor.year, anchor.month, anchor.day + days, reminderHour);
+  /// Walks forward one reminder day at a time. Each day takes the longest
+  /// overdue contacts up to the daily limit; the rest roll to the next day.
+  List<PlannedReminder> _dailyOccurrences({
+    required List<ContactEntity> contacts,
+    required DateTime now,
+    required Map<int, DateTime?> lastContactedAt,
+    required List<TimeWindow> windows,
+    required int dailyLimit,
+    required int perTime,
+    required Iterable<ReminderRecord> alreadyReminded,
+  }) {
+    final today = reminderDayOf(now);
     final earliest = now.add(minLeadTime);
 
-    var first = due;
-    if (first.isBefore(earliest)) {
-      first = DateTime(now.year, now.month, now.day, reminderHour);
-      if (first.isBefore(earliest)) {
-        first = DateTime(now.year, now.month, now.day + 1, reminderHour);
+    var sentToday = 0;
+    final lastReminded = <int, DateTime>{};
+    for (final r in alreadyReminded) {
+      if (r.fireAt.isAfter(now)) continue;
+      final day = reminderDayOf(r.fireAt);
+      if (day == today) sentToday++;
+      final latest = lastReminded[r.contactId];
+      if (latest == null || day.isAfter(latest)) {
+        lastReminded[r.contactId] = day;
       }
     }
 
+    final nextDue = <int, DateTime>{};
+    for (final c in contacts) {
+      var anchor = reminderDayOf(lastContactedAt[c.id] ?? c.createdAt);
+      // Without this, a resync would put the same overdue contacts first every
+      // day and others would never get a turn.
+      final reminded = lastReminded[c.id];
+      if (reminded != null && reminded.isAfter(anchor)) {
+        anchor = reminded;
+      }
+      nextDue[c.id] = _addDays(
+        anchor,
+        ReminderInterval.days(c.reminderIntervalMinutes),
+      );
+    }
+
+    final positions = _positionMinutes(windows, (dailyLimit / perTime).ceil());
+    final planned = <PlannedReminder>[];
+
+    for (var offset = 0; offset < horizonDays; offset++) {
+      final day = _addDays(today, offset);
+      final isToday = offset == 0;
+
+      // Fire times still ahead of us, in the order they should be filled.
+      final times = [
+        for (final index in _spreadOrder(positions.length))
+          DateTime(day.year, day.month, day.day, 0, positions[index]),
+      ].where((t) => t.isAfter(earliest)).toList();
+
+      final queue = [
+        for (final c in contacts)
+          if (!nextDue[c.id]!.isAfter(day)) c,
+      ]..sort((a, b) {
+          final byDue = nextDue[a.id]!.compareTo(nextDue[b.id]!);
+          return byDue != 0 ? byDue : a.id.compareTo(b.id);
+        });
+
+      final remaining = dailyLimit - (isToday ? sentToday : 0);
+      final take = max(0, [remaining, times.length * perTime, queue.length].reduce(min));
+
+      for (var i = 0; i < take; i++) {
+        final c = queue[i];
+        planned.add(PlannedReminder(
+          contactId: c.id,
+          contactName: c.name,
+          fireAt: times[i ~/ perTime],
+        ));
+        nextDue[c.id] = _addDays(
+          day,
+          ReminderInterval.days(c.reminderIntervalMinutes),
+        );
+      }
+    }
+    return planned;
+  }
+
+  /// Joins [windows] into one timeline, cuts it into [count] equal parts and
+  /// returns the minute at the middle of each part.
+  List<int> _positionMinutes(List<TimeWindow> windows, int count) {
+    final total = windows.fold(0, (sum, w) => sum + w.length);
+
     return [
-      for (var i = 0; i < longWindow; i++)
-        _LongCandidate(
-          dueAt: due,
-          reminder: PlannedReminder(
-            contactId: c.id, contactName: c.name, fireAt: DateTime(
-              first.year,
-              first.month,
-              first.day + i * days,
-              reminderHour,
-            )
-          )
-        )
+      for (var i = 0; i < count; i++)
+        _minuteAt(windows, (2 * i + 1) * total ~/ (2 * count)),
     ];
   }
 
-  List<PlannedReminder> _capPerDay(List<_LongCandidate> candidates) {
-    final byDay = <int, List<_LongCandidate>>{};
-    for (final c in candidates) {
-      final t = c.reminder.fireAt;
-      byDay.putIfAbsent(t.year * 10000 + t.month * 100 + t.day, () => []).add(c);
+  int _minuteAt(List<TimeWindow> windows, int offset) {
+    var left = offset;
+    for (final w in windows) {
+      if (left < w.length) {
+        return w.startMinute + left;
+      }
+      left -= w.length;
     }
-
-    final kept = <PlannedReminder>[];
-    for (final group in byDay.values) {
-      group.sort((a, b) {
-        final byDue = a.dueAt.compareTo(b.dueAt);
-        return byDue != 0
-          ? byDue : a.reminder.contactId.compareTo(b.reminder.contactId);
-      });
-      kept.addAll(group.take(maxLongRemindersPerDay).map((c) => c.reminder));
-    }
-    return kept;
+    return windows.last.endMinute;
   }
-}
 
-class _LongCandidate {
-  const _LongCandidate({required this.reminder, required this.dueAt});
+  /// Every other position first, then the gaps (for 5: 0, 2, 4, 1, 3), so a
+  /// day with few reminders is not bunched together.
+  List<int> _spreadOrder(int count) => [
+    for (var i = 0; i < count; i += 2) i,
+    for (var i = 1; i < count; i += 2) i,
+  ];
 
-  final PlannedReminder reminder;
-  final DateTime dueAt;
+  // Calendar arithmetic, so daylight saving changes cannot shift the date.
+  DateTime _addDays(DateTime day, int days) =>
+      DateTime(day.year, day.month, day.day + days);
 }
