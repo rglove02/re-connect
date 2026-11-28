@@ -40,6 +40,12 @@ class InteractionsRepository {
   /// The latest interaction date for every contact (contact id -> date)
   Stream<Map<int, DateTime>> watchLastInteractionDates() =>
     _db.interactionsDao.watchLatestPerContact();
+
+  /// How many interactions each contact had in the last [days] days
+  Stream<Map<int, int>> watchRecentCounts({int days = 90}) =>
+    _db.interactionsDao.watchCountsSince(
+      DateTime.now().subtract(Duration(days: days)),
+    );
    
   /// Edits an existing interaction. A blank [note] clears the note.
   Future<void> update({
