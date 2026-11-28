@@ -21,3 +21,9 @@ final lastInteractionDatesProvider =
 StreamProvider.autoDispose<Map<int, DateTime>>(
   (ref) => ref.watch(interactionsRepositoryProvider).watchLastInteractionDates(),
 );
+
+// How many interactions each contact had in the last 90 days (contact id -> count)
+final recentInteractionCountsProvider =
+  StreamProvider.autoDispose<Map<int, int>>(
+    (ref) => ref.watch(interactionsRepositoryProvider).watchRecentCounts(),
+  );

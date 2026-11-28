@@ -38,4 +38,21 @@ void main() {
       sam: DateTime(2026, 10, 5),
     });
   });
+
+  test('counts only interactions since the cutoff', () async {
+    final mom = await addContact('Mom');
+    final sam = await addContact('Sam');
+    await addContact('Never logged');
+
+    await logAt(mom, DateTime(2026, 11, 1));
+    await logAt(mom, DateTime(2026, 11, 20));
+    await logAt(mom, DateTime(2026, 6, 1));
+    await logAt(sam, DateTime(2026, 6, 1));
+
+    final counts = await db.interactionsDao
+      .watchCountsSince(DateTime(2026, 9, 1))
+      .first;
+    
+    expect(counts, {mom: 2});
+  });
 }

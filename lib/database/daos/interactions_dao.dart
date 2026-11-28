@@ -38,6 +38,20 @@ class InteractionsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  // How many interactions each contact has had since [since]
+  Stream<Map<int, int>> watchCountsSince(DateTime since) {
+    final count = interactions.id.count();
+    final query = selectOnly(interactions)
+      ..addColumns([interactions.contactId, count])
+      ..where(interactions.occurredAt.isBiggerOrEqualValue(since))
+      ..groupBy([interactions.contactId]);
+
+    return query.watch().map((rows) => {
+      for (final row in rows)
+        row.read(interactions.contactId)!: row.read(count)!,
+    });
+  }
+
   Future<int> insertInteraction(InteractionsCompanion entry) =>
       into(interactions).insert(entry);
 
