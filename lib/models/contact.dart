@@ -1,4 +1,4 @@
-// mocked
+// Contact used by the home map (built from ContactEntity)
 
 class Contact {
   final String id;

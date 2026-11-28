@@ -28,6 +28,7 @@ class ContactMap extends StatefulWidget {
 class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateMixin {
   final _transform = TransformationController();
   Size? _centeredFor;
+  Size? _centeredCanvas;
 
   late final AnimationController _float;
   
@@ -94,9 +95,10 @@ class _ContactMapState extends State<ContactMap> with SingleTickerProviderStateM
           max(needed.height, viewport.height),
         );
 
-        if (viewport != _centeredFor) {
+        if (viewport != _centeredFor || canvas != _centeredCanvas) {
           final isFirstTime = _centeredFor == null;
           _centeredFor = viewport;
+          _centeredCanvas = canvas;
 
           if (isFirstTime) {
             _centerView(canvas, viewport);

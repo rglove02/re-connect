@@ -4,5 +4,6 @@ import 'package:flutter/painting.dart';
 const Map<String, Color> mockTagColors = {
   'family': Color(0xFFB8506F),
   'friend': Color(0xFF4A78A8),
-  'coworker': Color(0xFF9C6B1E),
+  'colleague': Color(0xFF9C6B1E),
+  'acquaintance': Color(0xFF6A5A9E),
 };
