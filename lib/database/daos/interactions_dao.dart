@@ -25,6 +25,19 @@ class InteractionsDao extends DatabaseAccessor<AppDatabase>
             ..limit(1))
           .getSingleOrNull();
 
+  // The newest interaction for every contact that has at least one
+  Stream<Map<int, DateTime>> watchLatestPerContact() {
+    final latest = interactions.occurredAt.max();
+    final query = selectOnly(interactions)
+      ..addColumns([interactions.contactId, latest])
+      ..groupBy([interactions.contactId]);
+
+    return query.watch().map((rows) => {
+      for (final row in rows)
+        row.read(interactions.contactId)!: row.read(latest)!,
+    });
+  }
+
   Future<int> insertInteraction(InteractionsCompanion entry) =>
       into(interactions).insert(entry);
 

@@ -15,3 +15,9 @@ final contactInteractionsProvider =
   (ref, contactId) =>
       ref.watch(interactionsRepositoryProvider).watchForContact(contactId),
 );
+
+// Latest interaction date for every contact (contact id -> date)
+final lastInteractionDatesProvider =
+StreamProvider.autoDispose<Map<int, DateTime>>(
+  (ref) => ref.watch(interactionsRepositoryProvider).watchLastInteractionDates(),
+);

@@ -37,6 +37,10 @@ class InteractionsRepository {
   Future<DateTime?> lastInteractionAt(int contactId) async =>
       (await _db.interactionsDao.latestForContact(contactId))?.occurredAt;
 
+  /// The latest interaction date for every contact (contact id -> date)
+  Stream<Map<int, DateTime>> watchLastInteractionDates() =>
+    _db.interactionsDao.watchLatestPerContact();
+   
   /// Edits an existing interaction. A blank [note] clears the note.
   Future<void> update({
     required int id,
