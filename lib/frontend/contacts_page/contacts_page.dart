@@ -22,6 +22,8 @@ class ContactsPage extends ConsumerStatefulWidget {
 class _ContactsPageState extends ConsumerState<ContactsPage> {
   bool _importing = false;
   bool _menuOpen = false;
+  String? _selectedRelationship;
+  bool _showAllTags = false;
 
   final _searchController = TextEditingController();
 
@@ -123,6 +125,10 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     @override
     Widget build(BuildContext context) {
       final contactsAsync = ref.watch(contactsProvider);
+      final tags = ref.watch(relationshipTagsProvider);
+      final selected = tags.any((tag) => tag.toLowerCase() == _selectedRelationship) ? _selectedRelationship : null;
+      final customTags = tags.skip(4).toList();
+      final visibleTags = _showAllTags ? tags : tags.take(4).toList();
 
       return Scaffold(
         appBar: AppBar(
@@ -170,13 +176,40 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
                     )
                   ),
 
+                  if (tags.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(label: const Text('All'), selected: selected == null, onSelected: (_) => setState(() => _selectedRelationship = null)),
+                          for (final tag in visibleTags)
+                            ChoiceChip(label: Text(tag), selected: selected == tag.toLowerCase(), onSelected: (value) => setState(() => _selectedRelationship = value ? tag.toLowerCase() : null)),
+                          if (customTags.isNotEmpty)
+                            TextButton(
+                              onPressed: () => setState(() {
+                                _showAllTags = !_showAllTags;
+                                if (!_showAllTags && customTags.any(
+                                  (tag) => tag.toLowerCase() == _selectedRelationship,
+                                )) {
+                                  _selectedRelationship = null;
+                                }
+                              }),
+                              child: Text(_showAllTags ? 'Less' : 'More'),
+                            ),
+                        ],
+                      ),
+                    ),
                   Expanded(
                     child: contactsAsync.when(
-                      data: _buildList,
+                      data: (contacts) => _buildList(contacts, selected),
                       loading: () => const Center(child: CircularProgressIndicator()),
-                      error: (_, _) => const Center(
-                        child: Text('Something went wrong loading your contacts.'),
-                      )
+                      error: (e, st) {
+                        debugPrint('Failed to load contacts: $e\n$st');
+                        return const Center(
+                          child: Text('Something went wrong loading your contacts.'),
+                        );
+                      }
                     ),
                   )
                 ],
@@ -195,12 +228,23 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     }
 
     // Builds the list of contacts, displaying an empty state if there are no contacts.
-    Widget _buildList(List<ContactEntity> contacts) {
-      if (contacts.isEmpty) {
+    Widget _buildList(List<ContactEntity> contacts, String? selectedRelationship) {
+      if (contacts.isEmpty && selectedRelationship == null) {
         return _EmptyState(onImport: _importFromPhone, onAdd: _openForm);
       }
 
-      final visible = searchContacts(contacts, _query);
+      // Filters contacts based on the selected relationship
+      final byRelationship = selectedRelationship == null
+          ? contacts
+          : contacts.where((contact) {
+              return contact.relationshipLabel.trim().toLowerCase()
+                  == selectedRelationship;
+            }).toList();
+      if (byRelationship.isEmpty) {
+        return const Center(child: Text('No contacts in this relationship'));
+      }
+
+      final visible = searchContacts(byRelationship, _query);
       if (visible.isEmpty) {
         return _NoResults(query: _query.trim());
       }

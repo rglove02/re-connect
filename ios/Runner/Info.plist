@@ -6,10 +6,18 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Re-connect uses the microphone so you can dictate interaction notes.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Re-connect uses speech recognition to turn your dictation into a note.</string>
 	<key>NSContactsUsageDescription</key>
     <string>RE:Connect imports your contacts so you can stay in touch with them.</string>
 	<key>CFBundleDisplayName</key>
-	<string>Flutter Application 1</string>
+	<string>RE:Connect</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

@@ -1,107 +1,65 @@
-import 'dart:async';
+import 'package:drift/drift.dart';
 
+import '../database/app_database.dart';
 import '../models/interaction.dart';
 
-/// This holds mock data for nowinteraction storage
-abstract class InteractionsRepository {
-  /// Emits interactions for [contactId], newest first.
-  Stream<List<Interaction>> watchForContact(int contactId);
+/// Stores and reads interactions from the database.
+class InteractionsRepository {
+  InteractionsRepository(this._db);
 
+  final AppDatabase _db;
+
+  /// Emits interactions for [contactId], newest first.
+  Stream<List<Interaction>> watchForContact(int contactId) => _db
+      .interactionsDao
+      .watchForContact(contactId)
+      .map((rows) => rows.map(_toModel).toList(growable: false));
+
+  /// Logs a new interaction. [occurredAt] defaults to now.
   Future<void> log({
     required int contactId,
     required InteractionType type,
     String? note,
-  });
-}
-
-/// In-memory implementation of 'InteractionsRepository' for testing and development purposes.
-class InMemoryInteractionsRepository implements InteractionsRepository {
-  InMemoryInteractionsRepository() : _items = [..._seed()] {
-    _nextId = _items.fold<int>(0, (m, i) => i.id > m ? i.id : m) + 1;
+    DateTime? occurredAt,
+  }) async {
+    final trimmed = note?.trim();
+    await _db.interactionsDao.insertInteraction(
+      InteractionsCompanion.insert(
+        contactId: contactId,
+        type: type,
+        occurredAt: Value(occurredAt ?? DateTime.now()),
+        note: Value((trimmed == null || trimmed.isEmpty) ? null : trimmed),
+      ),
+    );
   }
 
-  final List<Interaction> _items;
-  late int _nextId;
-  final _controller = StreamController<void>.broadcast();
+  /// When [contactId] was last interacted with, or null if never.
+  Future<DateTime?> lastInteractionAt(int contactId) async =>
+      (await _db.interactionsDao.latestForContact(contactId))?.occurredAt;
 
-  @override
-  // Emits interactions for contactId, newest first.
-  Stream<List<Interaction>> watchForContact(int contactId) async* {
-    yield _forContact(contactId);
-    await for (final _ in _controller.stream) {
-      yield _forContact(contactId);
-    }
-  }
-
-  @override
-  // Logs a new interaction for a specific contact.
-  Future<void> log({
-    required int contactId,
+  /// Edits an existing interaction. A blank [note] clears the note.
+  Future<void> update({
+    required int id,
     required InteractionType type,
+    required DateTime occurredAt,
     String? note,
   }) async {
     final trimmed = note?.trim();
-    _items.add(
-      Interaction(
-        id: _nextId++,
-        contactId: contactId,
-        type: type,
-        occurredAt: DateTime.now(),
-        note: (trimmed == null || trimmed.isEmpty) ? null : trimmed,
+    await _db.interactionsDao.updateById(
+      id,
+      InteractionsCompanion(
+        type: Value(type),
+        occurredAt: Value(occurredAt),
+        note: Value((trimmed == null || trimmed.isEmpty) ? null : trimmed),
       ),
     );
-    _controller.add(null);
   }
 
-  List<Interaction> _forContact(int contactId) {
-    final list = _items.where((i) => i.contactId == contactId).toList()
-      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-    return List.unmodifiable(list);
-  }
-
-  // Mock data until the DB is wired up. Contact ids here are placeholders.
-  static List<Interaction> _seed() {
-    final now = DateTime.now();
-    return [
-      Interaction(
-        id: 1,
-        contactId: 1,
-        type: InteractionType.phoneCall,
-        occurredAt: now.subtract(const Duration(days: 2)),
-        note: 'Caught up about the new job.',
-      ),
-      Interaction(
-        id: 2,
-        contactId: 1,
-        type: InteractionType.text,
-        occurredAt: now.subtract(const Duration(days: 9)),
-      ),
-      Interaction(
-        id: 3,
-        contactId: 1,
-        type: InteractionType.inPerson,
-        occurredAt: now.subtract(const Duration(days: 20)),
-        note: 'Coffee downtown.',
-      ),
-      Interaction(
-        id: 4,
-        contactId: 1,
-        type: InteractionType.socialMedia,
-        occurredAt: now.subtract(const Duration(days: 33)),
-      ),
-      Interaction(
-        id: 5,
-        contactId: 1,
-        type: InteractionType.text,
-        occurredAt: now.subtract(const Duration(days: 41)),
-        note: 'Birthday wishes.',
-      ),
-      Interaction(
-        id: 6,
-        contactId: 1,
-        type: InteractionType.phoneCall,
-        occurredAt: now.subtract(const Duration(days: 60)),
-      ),
-    ];
-  }
+  Interaction _toModel(InteractionEntity e) => Interaction(
+    id: e.id,
+    contactId: e.contactId,
+    type: e.type,
+    occurredAt: e.occurredAt,
+    note: e.note,
+  );
 }

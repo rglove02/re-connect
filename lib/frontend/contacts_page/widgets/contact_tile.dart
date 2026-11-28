@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../backend/contacts_repository.dart';
+import '../../../backend/contacts_repository.dart';
 
 // A widget that displays a contact in a list tile format, with optional interaction logging.
 class ContactTile extends StatelessWidget {

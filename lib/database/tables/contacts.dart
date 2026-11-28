@@ -14,8 +14,8 @@ class Contacts extends Table {
   TextColumn get phoneNumber => text().nullable()();
   TextColumn get relationshipLabel => text().withDefault(const Constant(''))();
 
-  IntColumn get reminderFrequencyDays => integer()
-    .withDefault(const Constant(14))();
+  IntColumn get reminderIntervalMinutes => integer()
+    .withDefault(const Constant(20160))();
 
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get nativeContactId => text().nullable()();

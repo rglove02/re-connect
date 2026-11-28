@@ -45,6 +45,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Scaffold(
       appBar: const HomeHeader(),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             // MAP: floating contact bubbles
