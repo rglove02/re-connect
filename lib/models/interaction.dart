@@ -25,6 +25,26 @@ enum InteractionType {
   }
 }
 
+enum InteractionSource {
+  manual('manual', 'Added manually'),
+  callLog('call_log', 'Auto-logged'),
+  callPrompt('call_prompt', 'Logged after call');
+
+  const InteractionSource(this.storageKey, this.label);
+
+  final String storageKey;
+  final String label;
+
+  static InteractionSource? fromStorageKey(String key) {
+    for (final s in values) {
+      if (s.storageKey == key) {
+        return s;
+      }
+    }
+    return null;
+  }
+}
+
 // interactions between user and contacts, such as phone calls, texts, emails, social media interactions, or in-person meetings.
 class Interaction {
   const Interaction({
@@ -33,6 +53,7 @@ class Interaction {
     required this.type,
     required this.occurredAt,
     this.note,
+    this.source = InteractionSource.manual,
   });
 
   final int id;
@@ -40,4 +61,5 @@ class Interaction {
   final InteractionType type;
   final DateTime occurredAt;
   final String? note;
+  final InteractionSource source;
 }

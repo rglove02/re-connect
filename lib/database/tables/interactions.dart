@@ -15,6 +15,17 @@ class InteractionTypeConverter extends TypeConverter<InteractionType, String> {
   String toSql(InteractionType value) => value.storageKey;
 }
 
+class InteractionSourceConverter extends TypeConverter<InteractionSource, String> {
+  const InteractionSourceConverter();
+
+  @override
+  InteractionSource fromSql(String fromDb) =>
+    InteractionSource.fromStorageKey(fromDb) ?? InteractionSource.manual;
+
+  @override
+  String toSql(InteractionSource value) => value.storageKey;
+}
+
 @DataClassName('InteractionEntity')
 @TableIndex(name: 'idx_interactions_contact_date', columns: {#contactId, #occurredAt})
 // Definition of the Interactions table in the database
@@ -32,6 +43,8 @@ class Interactions extends Table {
   DateTimeColumn get occurredAt => dateTime().clientDefault(DateTime.now)();
 
   TextColumn get note => text().nullable()();
+
+  TextColumn get source => text().map(const InteractionSourceConverter()).withDefault(const Constant('manual'))();
 
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }

@@ -1,14 +1,18 @@
-
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'backend/call_log/call_log_background.dart';
+import 'backend/call_log/call_log_providers.dart';
 import 'backend/contacts_providers.dart';
 import 'backend/contacts_repository.dart';
+import 'backend/interactions_providers.dart';
 import 'backend/reminders/notification_service.dart';
 import 'backend/reminders/reminder_providers.dart';
 import 'backend/reminders/reminder_sync.dart';
 import 'frontend/contacts_page/contacts_details_page.dart';
 import 'frontend/contacts_page/widgets/log_interaction_sheet.dart';
+import 'models/interaction.dart';
 import 'frontend/nav_bar/nav_bar.dart';
 import 'frontend/theme/app_theme.dart';
 
@@ -28,6 +32,13 @@ Future<void> main() async {
     onReachedOut: _reachedOut,
   );
 
+  if (_container.read(callLogSourceProvider).isSupported) {
+    await CallLogBackground.initialize();
+    if (await _container.read(callLogSyncServiceProvider).isEnabled()) {
+      await CallLogBackground.schedule();
+    }
+  }
+
   runApp(
     UncontrolledProviderScope(
       container: _container,
@@ -37,8 +48,54 @@ Future<void> main() async {
 
   // A tap or action button that started the app runs once the UI exists.
   WidgetsBinding.instance.addPostFrameCallback(
-    (_) => notifications.handleLaunchNotification(),
+    (_) {
+      notifications.handleLaunchNotification();
+      unawaited(_onAppResumed());
+    }
   );
+}
+
+Future<void> _onAppResumed() async {
+  final logged = await _container.read(callLogSyncServiceProvider).sync();
+  if (logged > 0) {
+    unawaited(_container.read(reminderSchedulerProvider).sync());
+  }
+
+  final pending = await _container.read(pendingCallTrackerProvider).take();
+  if (pending != null) {
+    unawaited(_confirmCall(pending));
+  }
+}
+
+Future<void> _confirmCall(({int contactId, DateTime launchedAt}) pending) async {
+  final contact = await _loadContact(pending.contactId);
+  final overlayContext = _navigatorKey.currentState?.overlay?.context;
+  if (contact == null || overlayContext == null) {
+    return;
+  }
+
+  final didReachOut = await showDialog(context: overlayContext, builder: (dialogContext) => AlertDialog(
+    title: Text('Did you reach out? We can add it to their history.'),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('No')
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Yes, log it')
+      )
+    ],
+  ));
+  if (didReachOut != true) {
+    return;
+  }
+
+  await _container.read(interactionsRepositoryProvider).log(
+    contactId: contact.id,
+    type: InteractionType.phoneCall,
+    occurredAt: pending.launchedAt,
+    source: InteractionSource.callPrompt
+  );
+  unawaited(_container.read(reminderSchedulerProvider).sync());
+  _showMessage('Call logged.');
 }
 
 void _openContact(int contactId) {
@@ -80,7 +137,9 @@ Future<void> _callNow(int contactId) async {
   final launched = await launchUrl(Uri(scheme: 'tel', path: number));
   if (!launched) {
     _showMessage('Could not open the phone app');
+    return;
   }
+  await _container.read(pendingCallTrackerProvider).remember(contactId);
 }
 
 // "I already reached out" notification action: opens the contact, then the log interaction sheet.
@@ -111,7 +170,9 @@ class MyApp extends StatelessWidget {
       navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: appTheme,
-      builder: (context, child) => ReminderSync(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => ReminderSync(
+        onResumed: _onAppResumed,
+        child: child ?? const SizedBox.shrink()),
       home: const NavBar(),
     );
   }
