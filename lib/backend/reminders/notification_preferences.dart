@@ -103,6 +103,7 @@ class NotificationPreferences {
   // Each entry is stored as "contactId:millisecondsSinceEpoch".
   Future<List<ReminderRecord>> loadPlan() async {
     final store = await SharedPreferences.getInstance();
+    await store.reload();
     final records = <ReminderRecord>[];
     for (final entry in store.getStringList(_planKey) ?? const <String>[]) {
       final parts = entry.split(':');

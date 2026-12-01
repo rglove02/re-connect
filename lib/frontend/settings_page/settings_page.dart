@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../notification_page/notif_type_page.dart';
 import 'debug_notification_tools.dart';
+import 'auto_log_page.dart';
 import 'policy_page.dart';
 import 'support_page.dart';
 
@@ -36,6 +37,18 @@ class _SettingsPageState extends State<SettingsPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const NotifTypePage()),
+              );
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.phone_callback_outlined),
+            title: const Text('Call logging'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AutoLogPage())
               );
             },
           ),
