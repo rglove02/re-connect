@@ -15,9 +15,14 @@ class ContactFormPage extends ConsumerStatefulWidget {
   ConsumerState<ContactFormPage> createState() => _ContactFormPageState();
 }
 
-// A stateful widget that provides a form for creating or editing a contact.
 class _ContactFormPageState extends ConsumerState<ContactFormPage> {
-  // static const _reminderPresets = [2, 3, 5, 7, 14, 30, 60];
+  int _reminderMinutes = ReminderInterval.defaultMinutes;
+
+  // NEW: whether the user has explicitly chosen a frequency.
+  // false = inherit from the relationship's default.
+  // true  = override; keep this value even if the relationship changes.
+  bool _frequencyTouched = false;
+
   static const _shortPresets = [2, 3, 4, 5];
 
   final _formKey = GlobalKey<FormState>();
@@ -28,9 +33,13 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
   late final TextEditingController _notes;
   late int _intervalMinutes;
   late bool _notificationsEnabled;
-  
+
   bool _saving = false;
   bool _allowPop = false;
+
+  // For _hasUnsavedChanges we now compare hasCustomReminder too.
+  bool _hasCustomReminder(int defaultMinutes) =>
+      _frequencyTouched && _intervalMinutes != defaultMinutes;
 
   bool get _hasUnsavedChanges {
     final c = widget.existing;
@@ -38,8 +47,11 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     return _name.text != (c?.name ?? '') ||
         _phone.text != (c?.phoneNumber ?? '') ||
         _label.text != (c?.relationshipLabel ?? '') ||
+        _notes.text != (c?.notes ?? '') ||
         _intervalMinutes != (c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes) ||
-        _notificationsEnabled != (c?.notificationsEnabled ?? true);
+        _notificationsEnabled != (c?.notificationsEnabled ?? true) ||
+        // NEW: also dirty when the override state flipped
+        _frequencyTouched != (c?.hasCustomReminder ?? false);
   }
 
   ContactsRepository get _repo => ref.read(contactsRepositoryProvider);
@@ -56,7 +68,10 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     _notes = TextEditingController(text: c?.notes ?? '');
     _intervalMinutes = c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes;
     _notificationsEnabled = c?.notificationsEnabled ?? true;
-    
+
+    // NEW: seed the touched flag from the stored override.
+    _frequencyTouched = c?.hasCustomReminder ?? false;
+
     _name.addListener(_onFieldChanged);
     _phone.addListener(_onFieldChanged);
     _label.addListener(_onFieldChanged);
@@ -103,19 +118,40 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       Navigator.pop(context);
     }
   }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
     setState(() => _saving = true);
+
+    // NEW: compute whether this contact should be marked as overridden.
+    // Look up the relationship's current default. If the relationship is
+    // empty, fall back to the same default used by the form (14 days).
+    final types = ref.read(relationshipTypesProvider).asData?.value ?? <String, int>{};
+    final labelKey = _label.text.trim().toLowerCase();
+    final defaultDays = types.entries
+        .firstWhere(
+          (e) => e.key.toLowerCase() == labelKey,
+          orElse: () => const MapEntry('', 14),
+        )
+        .value;
+    final defaultMinutes = defaultDays * ReminderInterval.minutesPerDay;
+
+    // Override only if the user touched the field AND the value differs
+    // from the relationship default. Touching back to the default means
+    // "inherit" again.
+    final hasCustom = _frequencyTouched && _intervalMinutes != defaultMinutes;
+
     final input = ContactInput(
       name: _name.text,
       phoneNumber: _phone.text,
       relationshipLabel: _label.text,
       notes: _notes.text,
       reminderIntervalMinutes: _intervalMinutes,
-      notificationsEnabled: _notificationsEnabled
+      notificationsEnabled: _notificationsEnabled,
+      hasCustomReminder: hasCustom, // NEW
     );
 
     try {
@@ -129,7 +165,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
         final notifications = ref.read(notificationServiceProvider);
         final scheduler = ref.read(reminderSchedulerProvider);
         await notifications.requestPermissions(
-          needsExactTiming: ReminderInterval.isShort(_intervalMinutes)
+          needsExactTiming: ReminderInterval.isShort(_intervalMinutes),
         );
         unawaited(scheduler.sync());
       }
@@ -143,12 +179,11 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       }
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't save this contact."))
+        const SnackBar(content: Text("Couldn't save this contact.")),
       );
     }
   }
 
-  // Create a saved relationship with its own default frequency.
   Key _relationshipDropdownKey = UniqueKey();
 
   Future<void> _createRelationship() async {
@@ -170,20 +205,27 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
               DropdownButtonFormField<int>(
                 initialValue: days,
                 decoration: const InputDecoration(labelText: 'Default reminder frequency'),
-                // Relationship defaults are whole days, so skip the short test intervals.
-                items: [for (final minutes in ReminderInterval.presets)
-                  if (!ReminderInterval.isShort(minutes))
-                    DropdownMenuItem(
-                      value: ReminderInterval.days(minutes),
-                      child: Text(ReminderInterval.chipLabel(minutes)),
-                    )],
+                items: [
+                  for (final minutes in ReminderInterval.presets)
+                    if (!ReminderInterval.isShort(minutes))
+                      DropdownMenuItem(
+                        value: ReminderInterval.days(minutes),
+                        child: Text(ReminderInterval.chipLabel(minutes)),
+                      ),
+                ],
                 onChanged: (value) => setDialogState(() => days = value ?? 14),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-            TextButton(onPressed: name.isEmpty ? null : () => Navigator.pop(dialogContext, true), child: const Text('Add')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: name.isEmpty ? null : () => Navigator.pop(dialogContext, true),
+              child: const Text('Add'),
+            ),
           ],
         ),
       ),
@@ -195,25 +237,42 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       final types = await db.loadRelationshipTypes();
       if (!mounted) return;
       ref.invalidate(relationshipTypesProvider);
-      final savedName = types.keys.firstWhere((tag) => tag.toLowerCase() == name.toLowerCase());
+      final savedName = types.keys.firstWhere(
+        (tag) => tag.toLowerCase() == name.toLowerCase(),
+      );
       setState(() {
         _label.text = savedName;
-        _intervalMinutes = types[savedName]! * ReminderInterval.minutesPerDay;
+        // NEW: only override the displayed interval if the user hasn't
+        // explicitly chosen a custom frequency on this contact.
+        if (!_frequencyTouched) {
+          _intervalMinutes =
+              types[savedName]! * ReminderInterval.minutesPerDay;
+        }
       });
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not create relationship.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not create relationship.')),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final fromPhone = widget.existing?.nativeContactId != null;
-    final reminderOptions = {...ReminderInterval.presets, _intervalMinutes}.toList()..sort();
+    final reminderOptions =
+        {...ReminderInterval.presets, _intervalMinutes}.toList()..sort();
 
     final types = ref.watch(relationshipTypesProvider).asData?.value ?? <String, int>{};
-    final availableTags = {for (final name in types.keys) name.toLowerCase(): name};
+    final availableTags = {
+      for (final name in types.keys) name.toLowerCase(): name,
+    };
     if (_label.text.trim().isNotEmpty) {
-      availableTags.putIfAbsent(_label.text.trim().toLowerCase(), () => _label.text.trim());
+      availableTags.putIfAbsent(
+        _label.text.trim().toLowerCase(),
+        () => _label.text.trim(),
+      );
     }
 
     return PopScope(
@@ -229,7 +288,6 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
         ),
         body: Form(
           key: _formKey,
-          // Validates fields as soon as the user interacts with them
           autovalidateMode: AutovalidateMode.onUserInteraction,
           child: ListView(
             padding: const EdgeInsets.all(16),
@@ -241,14 +299,17 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                 decoration: InputDecoration(
                   labelText: 'Name',
                   border: const OutlineInputBorder(),
-                  helperText: fromPhone ? "Imported from your phone. Re-importing will refresh the name and number" : null, helperMaxLines: 2
+                  helperText: fromPhone
+                      ? "Imported from your phone. Re-importing will refresh the name and number"
+                      : null,
+                  helperMaxLines: 2,
                 ),
-                validator: (v){
+                validator: (v) {
                   if (v == null || v.trim().isEmpty) {
                     return 'Please enter a name';
                   }
                   return null;
-                }
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -257,23 +318,19 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Phone number',
-                  border: OutlineInputBorder()
+                  border: OutlineInputBorder(),
                 ),
-                // Validates that the phone number contains at least 3 digits
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) {
                     return null;
                   }
-
                   final digitsOnly = v.replaceAll(RegExp(r'\D'), '');
                   if (!RegExp(r'^[+0-9()\s-]+$').hasMatch(v.trim())) {
                     return 'Please enter a valid phone number';
                   }
-
                   if (digitsOnly.length < 3) {
                     return 'Please enter a valid phone number';
                   }
-
                   return null;
                 },
               ),
@@ -282,7 +339,10 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                 key: _relationshipDropdownKey,
                 initialValue: _label.text.trim().toLowerCase(),
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Relationship', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Relationship',
+                  border: OutlineInputBorder(),
+                ),
                 items: [
                   const DropdownMenuItem(value: '', child: Text('No relationship')),
                   for (final entry in availableTags.entries)
@@ -302,25 +362,44 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   }
                   setState(() {
                     _label.text = availableTags[value] ?? '';
-                    final days = types[_label.text];
-                    if (days != null) _intervalMinutes = days * ReminderInterval.minutesPerDay;
+                    // NEW: only auto-fill the interval when the contact
+                    // hasn't overridden it.
+                    if (!_frequencyTouched) {
+                      final days = types[_label.text];
+                      if (days != null) {
+                        _intervalMinutes =
+                            days * ReminderInterval.minutesPerDay;
+                      }
+                    }
                   });
                 },
               ),
               const SizedBox(height: 24),
-
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Reminders'),
                 subtitle: const Text('Notify me to reach out to this person'),
                 value: _notificationsEnabled,
-                onChanged: (v) =>
-                setState(() =>
-                  _notificationsEnabled = v
-                ),
+                onChanged: (v) => setState(() => _notificationsEnabled = v),
               ),
               const SizedBox(height: 8),
-              Text('Remind me to reach out every', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                'Remind me to reach out every',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              // NEW: show which mode is active so users understand the
+              // difference between "inherited" and "custom".
+              if (_notificationsEnabled) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _frequencyTouched
+                      ? 'Custom frequency for this contact'
+                      : (_label.text.trim().isEmpty
+                          ? 'Using the default frequency'
+                          : 'Using "${_label.text.trim()}" default'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -330,37 +409,55 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                     ChoiceChip(
                       label: Text(ReminderInterval.chipLabel(minutes)),
                       selected: _intervalMinutes == minutes,
-                      onSelected: _notificationsEnabled ? (_) => setState(() => _intervalMinutes = minutes) : null,
+                      onSelected: _notificationsEnabled
+                          ? (_) => setState(() {
+                                _intervalMinutes = minutes;
+                                // NEW: any user pick = override.
+                                _frequencyTouched = true;
+                              })
+                          : null,
                     ),
                 ],
               ),
               const SizedBox(height: 16),
-              Text('Short intervals for testing', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                'Short intervals for testing',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final minutes in _shortPresets) 
+                  for (final minutes in _shortPresets)
                     ChoiceChip(
-                      label: Text('$minutes min'), selected: _intervalMinutes == minutes,
-                      onSelected: _notificationsEnabled ? (_) => setState(() => _intervalMinutes = minutes) : null,
-                    )
+                      label: Text('$minutes min'),
+                      selected: _intervalMinutes == minutes,
+                      onSelected: _notificationsEnabled
+                          ? (_) => setState(() {
+                                _intervalMinutes = minutes;
+                                // NEW: user pick = override.
+                                _frequencyTouched = true;
+                              })
+                          : null,
+                    ),
                 ],
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _saving ? null : _save,
-                child: _saving ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_isEditing ? "Save changes" : "Add contact")
-              )
+                child: _saving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(_isEditing ? "Save changes" : "Add contact"),
+              ),
             ],
           ),
-        )
-      )
+        ),
+      ),
     );
   }
 }

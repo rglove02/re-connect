@@ -18,6 +18,15 @@ class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin 
   Future<ContactEntity?> getById(int id) =>
     (select(contacts)..where((c) => c.id.equals(id))).getSingleOrNull();
 
+  Future<ContactEntity> findById(int id) =>
+    (select(contacts)..where((c) => c.id.equals(id))).getSingle();
+
+  Future<void> setReminderOverride(int id, int minutes, {required bool overridden}) =>
+      updateById(id, ContactsCompanion(
+        reminderIntervalMinutes: Value(minutes),
+        hasCustomReminder: Value(overridden),
+      ));
+
   Future<int> insertContact(ContactsCompanion entry) => 
     into(contacts).insert(entry);
 

@@ -22,6 +22,10 @@ class Interactions extends Table {
   @override
   String get tableName => 'interactions';
 
+  // keep boolean with explicit intent
+  IntColumn get reminderIntervalOverride => integer().nullable()();
+  BoolColumn get hasCustomReminder => boolean().withDefault(const Constant(false))();
+
   IntColumn get id => integer().autoIncrement()();
 
   IntColumn get contactId =>

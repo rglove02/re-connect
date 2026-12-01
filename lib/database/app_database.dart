@@ -19,7 +19,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 're_connect'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   // Built-in relationships and their starting reminder frequencies, in days.
   static const defaultRelationshipDays = {
@@ -46,8 +46,26 @@ class AppDatabase extends _$AppDatabase {
   Future<void> createRelationshipType(String name, int days) =>
       customStatement('INSERT OR IGNORE INTO relationship_types VALUES (?, ?)', [name.trim(), days]);
 
-  Future<void> updateRelationshipFrequency(String name, int days) =>
-      customStatement('UPDATE relationship_types SET days = ? WHERE name = ? COLLATE NOCASE', [days, name]);
+  // Future<void> updateRelationshipFrequency(String name, int days) =>
+  //     customStatement('UPDATE relationship_types SET days = ? WHERE name = ? COLLATE NOCASE', [days, name]);
+
+  Future<void> updateRelationshipFrequency(String name, int days) async {
+    await transaction(() async {
+      await customStatement(
+        'UPDATE relationship_types SET days = ? WHERE name = ? COLLATE NOCASE',
+        [days, name],
+      );
+      // Propagate to contacts that are still inheriting this relationship.
+      await (update(contacts)
+            ..where((c) =>
+                c.relationshipLabel.lower().trim().equals(name.trim().toLowerCase()) &
+                c.hasCustomReminder.equals(false)))
+          .write(ContactsCompanion(
+            reminderIntervalMinutes: Value(days * 1440),
+          ));
+    });
+  }
+
 
   // Deletes a custom relationship and removes it from assigned contacts
   Future<void> deleteRelationshipType(String name) async {
@@ -155,6 +173,30 @@ class AppDatabase extends _$AppDatabase {
         // v5: saved relationship types and their default reminder frequencies
         await _createRelationshipTypes();
       }
+
+      if (from < 6) {
+        // v6: per-contact reminder frequency override flag.
+        final cols = (await customSelect('PRAGMA table_info(contacts)').get())
+            .map((r) => r.read<String>('name'))
+            .toSet();
+        if (!cols.contains('has_custom_reminder')) {
+          await m.addColumn(contacts, contacts.hasCustomReminder);
+        }
+        // Clean up if the flag was accidentally written to interactions.
+        final iCols = (await customSelect('PRAGMA table_info(interactions)').get())
+            .map((r) => r.read<String>('name'))
+            .toSet();
+        if (iCols.contains('has_custom_reminder')) {
+          await customStatement('ALTER TABLE interactions DROP COLUMN has_custom_reminder');
+        }
+        if (iCols.contains('reminder_interval_override')) {
+          await customStatement('ALTER TABLE interactions DROP COLUMN reminder_interval_override');
+        }
+      }
+
+
+
+
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

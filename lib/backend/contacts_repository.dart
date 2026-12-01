@@ -15,6 +15,7 @@ class ContactInput {
       this.notes = '',
       this.reminderIntervalMinutes = ReminderInterval.defaultMinutes,
       this.notificationsEnabled = true,
+      this.hasCustomReminder = false,
   });
 
   final String name;
@@ -23,6 +24,7 @@ class ContactInput {
   final String notes;
   final int reminderIntervalMinutes;
   final bool notificationsEnabled;
+  final bool hasCustomReminder;
 }
 
 // Repository for managing contacts in the database and interacting with the phone's contacts
@@ -43,6 +45,7 @@ class ContactsRepository {
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
         reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
+        hasCustomReminder: Value(input.hasCustomReminder),
         notificationsEnabled: Value(input.notificationsEnabled),
       )
     );
@@ -59,12 +62,40 @@ class ContactsRepository {
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
         reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
+        hasCustomReminder: Value(input.hasCustomReminder),
         notificationsEnabled: Value(input.notificationsEnabled)
       )
     );
   }
 
+
+  Future<void> setReminderOverride(int contactId, int minutes) =>
+    _db.contactsDao.setReminderOverride(contactId, minutes, overridden: true);
+
+  Future<void> clearReminderOverride(int contactId) async {
+    final contact = await _db.contactsDao.findById(contactId);
+    final types = await _db.loadRelationshipTypes();
+    final label = contact.relationshipLabel.trim().toLowerCase();
+    final days = types.entries
+        .firstWhere((e) => e.key.toLowerCase() == label,
+            orElse: () => const MapEntry('', 14))
+        .value;
+    await _db.contactsDao.setReminderOverride(
+      contactId,
+      days * 1440,
+      overridden: false,
+    );
+  }
+  
   Future<void> deleteContact(int id) => _db.contactsDao.deleteContact(id);
+
+  Future<void> setReminderOverride(int contactId, int minutes) async {
+    await _db.contactsDao.updateById(contactId, ContactsCompanion(
+      reminderIntervalMinutes: Value(minutes),
+      hasCustomReminder: Value(true),   // ← this is the "override" flag
+    ));
+  }
+
 
   //asking permission and read the phone's contacts WITHOUT saving them.
   // Returns null if permission was denied
