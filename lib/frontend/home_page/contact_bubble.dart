@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/contact.dart';
 
 // A widget that displays a contact's initials in a circular bubble, with optional tap handling and outline color.
@@ -43,8 +44,8 @@ class ContactBubble extends StatelessWidget {
             color: colors.secondaryContainer,
             shape: CircleBorder(
               side: outline == null
-                ? BorderSide.none
-                : BorderSide(color: outline, width: 3),
+                  ? BorderSide.none
+                  : BorderSide(color: outline, width: 3),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -56,19 +57,22 @@ class ContactBubble extends StatelessWidget {
                   padding: EdgeInsets.all(size * 0.2),
                   child: FittedBox(
                     child: initials.isEmpty
-                      ? Icon(Icons.person_outline, color: colors.onSecondaryContainer)
-                      : Text(
-                        initials,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: colors.onSecondaryContainer,
-                        ),
-                      ),
+                        ? Icon(
+                            Icons.person_outline,
+                            color: colors.onSecondaryContainer,
+                          )
+                        : Text(
+                            initials,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSecondaryContainer,
+                            ),
+                          ),
                   ),
                 ),
               ),
             ),
-            ),
+          ),
           if (contact.isOverdue)
             Positioned(
               left: dotCentre - dotSize / 2,
