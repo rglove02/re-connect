@@ -22,39 +22,70 @@ class ContactBubble extends StatelessWidget {
     final initials = contact.initials;
     final outline = outlineColor;
 
+    final label = [
+      contact.name,
+      if (contact.tag != null) contact.tag!,
+      if (contact.isOverdue) 'overdue',
+    ].join(', ');
+
+    // Overdue dot
+    final dotSize = size * 0.25;
+    final dotCentre = size * (0.5 + 0.5 * 0.7071);
+
     return Semantics(
       button: true,
-      label: contact.tag == null ? contact.name : '${contact.name}, ${contact.tag}',
+      label: label,
       excludeSemantics: true,
-      child: Material(
-        color: colors.secondaryContainer,
-        shape: CircleBorder(
-          side: outline == null
-            ? BorderSide.none
-            : BorderSide(color: outline, width: 3),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Padding(
-              padding: EdgeInsets.all(size * 0.2),
-              child: FittedBox(
-                child: initials.isEmpty
-                  ? Icon(Icons.person_outline, color: colors.onSecondaryContainer)
-                  : Text(
-                    initials,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSecondaryContainer,
-                    ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: colors.secondaryContainer,
+            shape: CircleBorder(
+              side: outline == null
+                ? BorderSide.none
+                : BorderSide(color: outline, width: 3),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Padding(
+                  padding: EdgeInsets.all(size * 0.2),
+                  child: FittedBox(
+                    child: initials.isEmpty
+                      ? Icon(Icons.person_outline, color: colors.onSecondaryContainer)
+                      : Text(
+                        initials,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: colors.onSecondaryContainer,
+                        ),
+                      ),
                   ),
+                ),
               ),
             ),
-          ),
-        ),
+            ),
+          if (contact.isOverdue)
+            Positioned(
+              left: dotCentre - dotSize / 2,
+              top: size - dotCentre - dotSize / 2,
+              child: IgnorePointer(
+                child: Container(
+                  width: dotSize,
+                  height: dotSize,
+                  decoration: BoxDecoration(
+                    color: colors.error,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.surface, width: 2),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

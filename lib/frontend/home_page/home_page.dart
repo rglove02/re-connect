@@ -24,11 +24,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      // SnackBar(content: Text('Tapped ${contact.name}')),
-      SnackBar(content: Text(
-        '${contact.name}: ${contact.recentCount} recent, '
-        'overdue: ${contact.isOverdue}',
-      )),
+      SnackBar(content: Text('Tapped ${contact.name}')),
+
+      // // For Testing
+      // SnackBar(content: Text(
+      //   '${contact.name}: ${contact.recentCount} recent, '
+      //   'overdue: ${contact.isOverdue}',
+      // )),
     );
   }
 
