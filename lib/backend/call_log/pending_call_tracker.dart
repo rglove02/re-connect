@@ -37,7 +37,6 @@ class PendingCallTracker {
     if (raw == null) {
       return null;
     }
-    await _db.deleteSetting(CallSettingsKeys.pendingCall);
 
     final parts = raw.split('|');
     final contactId = parts.length == 2 ? int.tryParse(parts[0]) : null;

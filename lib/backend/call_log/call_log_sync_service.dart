@@ -1,6 +1,4 @@
-import 'package:call_log/call_log.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
 
 import '../../database/app_database.dart';
 import '../contacts_repository.dart' show ContactEntity;
