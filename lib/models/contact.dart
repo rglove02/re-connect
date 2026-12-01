@@ -5,10 +5,19 @@ class Contact {
   final String name;
   final String? tag;
 
+  // Interactions in the recent window (last 90 days)
+  final int recentCount;
+
+  final DateTime? lastContactedAt;
+  final bool isOverdue;
+
   const Contact({
     required this.id,
     required this.name,
     this.tag,
+    this.recentCount = 0,
+    this.lastContactedAt,
+    this.isOverdue = false,
   });
 
   // "Ethan Honner => "EH"

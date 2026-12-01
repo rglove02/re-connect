@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/contact.dart';
 import '../../models/reminder.dart';
-import '../../backend/contacts_providers.dart';
 import 'home_contacts.dart';
 import 'contact_map.dart';
 import 'mock_reminders.dart';
@@ -25,7 +24,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(content: Text('Tapped ${contact.name}')),
+      // SnackBar(content: Text('Tapped ${contact.name}')),
+      SnackBar(content: Text(
+        '${contact.name}: ${contact.recentCount} recent, '
+        'overdue: ${contact.isOverdue}',
+      )),
     );
   }
 
@@ -40,7 +43,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   // Builds the widget tree for the HomePage, including a header, a contact map, and an upcoming reminders list.
   @override
   Widget build(BuildContext context) {
-    final contactsAsync = ref.watch(contactsProvider);
+    final contactsAsync = ref.watch(homeContactsProvider);
 
     return Scaffold(
       appBar: const HomeHeader(),
@@ -55,11 +58,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                 error: (_, _) => const Center(
                   child: Text("Couldn't load your contacts."),
                 ),
-                data: (entities) {
-                  if (entities.isEmpty) return const _EmptyMap();
+                data: (contacts) {
+                  if (contacts.isEmpty) return const _EmptyMap();
                   return EdgeFade(
                     child: ContactMap(
-                      contacts: entities.map(contactFromEntity).toList(),
+                      contacts: contacts,
                       onContactTapped: _onBubbleTapped,
                       tagColors: mockTagColors,
                     ),
