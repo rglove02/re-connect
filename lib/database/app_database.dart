@@ -19,7 +19,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 're_connect'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   // Built-in relationships and their starting reminder frequencies, in days.
   static const defaultRelationshipDays = {
@@ -99,11 +99,30 @@ class AppDatabase extends _$AppDatabase {
         }
       });
 
+    Future<void> _createAppSettings() => customStatement(
+      'CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)'
+    );
+
+    Future<String?> getSetting(String key) async {
+      final rows = await customSelect(
+        'SELECT value FROM app_settings WHERE key = ?',
+        variables: [Variable.withString(key)],
+      ).get();
+      return rows.isEmpty ? null : rows.first.read<String>('value');
+    }
+
+    Future<void> setSetting(String key, String value) => customStatement(
+      'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)', [key, value]
+    );
+
+    Future<void> deleteSetting(String key) => customStatement('DELETE FROM app_settings WHERE key = ?', [key]);
+
   @override // this is for how the database knows when to be created or when to persist between schema upgrades / new versions of the app
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _createRelationshipTypes();
+      await _createAppSettings();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -154,6 +173,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         // v5: saved relationship types and their default reminder frequencies
         await _createRelationshipTypes();
+      }
+      if (from < 6) {
+        await m.addColumn(interactions, interactions.source);
+        await _createAppSettings();
       }
     },
     beforeOpen: (details) async {

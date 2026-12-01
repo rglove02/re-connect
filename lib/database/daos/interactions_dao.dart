@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import '../app_database.dart';
 import '../tables/interactions.dart';
+import '../../models/interaction.dart';
 
 part 'interactions_dao.g.dart';
 
@@ -24,6 +25,37 @@ class InteractionsDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(i) => OrderingTerm.desc(i.occurredAt)])
             ..limit(1))
           .getSingleOrNull();
+
+  Future<bool> existsDetectedCallAt(int contactId, DateTime at) async {
+    final row = await (select(interactions)
+              ..where(
+                (i) =>
+                    i.contactId.equals(contactId) &
+                    i.occurredAt.equals(at) &
+                    i.source.equalsValue(InteractionSource.callLog),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
+
+  Future<bool> existsUserLoggedCallBetween(
+    int contactId,
+    DateTime start,
+    DateTime end,
+  ) async {
+    final row = await (select(interactions)
+              ..where(
+                (i) =>
+                    i.contactId.equals(contactId) &
+                    i.type.equalsValue(InteractionType.phoneCall) &
+                    i.source.equalsValue(InteractionSource.callLog).not() &
+                    i.occurredAt.isBetweenValues(start, end)
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
 
   Future<int> insertInteraction(InteractionsCompanion entry) =>
       into(interactions).insert(entry);

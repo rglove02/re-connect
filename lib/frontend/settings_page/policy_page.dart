@@ -35,10 +35,13 @@ We use your information to operate and improve the app, personalize your experie
 3. Sharing of Information
 We do not sell your personal information. We may share data with service providers who help us run the app, subject to confidentiality obligations.
 
-4. Data Retention
+4. Call History (Android only)
+If you turn on "Log calls automatically", the app reads your phone's call history to find calls with contacts you have saved in the app. Only the contact and the timestamp/date are stored locally. Anything else is not stored. You can turn this off anytime.
+
+5. Data Retention
 We retain your data for as long as your account is active, or as needed to comply with legal obligations.
 
-5. Your Rights
+6. Your Rights
 You may request access to, correction of, or deletion of your personal data at any time through the Settings page.
 
 ''';
