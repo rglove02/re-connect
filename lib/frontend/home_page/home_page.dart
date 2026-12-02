@@ -8,7 +8,6 @@ import 'mock_reminders.dart';
 import 'upcoming_list.dart';
 import 'home_header.dart';
 import 'mock_tags.dart';
-import 'edge_fade.dart';
 import '../contacts_page/contacts_details_page.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -57,13 +56,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
                 data: (contacts) {
                   if (contacts.isEmpty) return const _EmptyMap();
-                  return EdgeFade(
-                    child: ContactMap(
+                    return ContactMap(
                       contacts: contacts,
                       onContactTapped: _onBubbleTapped,
                       tagColors: mockTagColors,
-                    ),
-                  );
+                    );
                 },
               ),
             ),

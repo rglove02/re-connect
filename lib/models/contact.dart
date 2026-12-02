@@ -23,6 +23,6 @@ class Contact {
   // "Ethan Honner => "EH"
   String get initials {
     final parts = name.trim().split(' ').where((part) => part.isNotEmpty);
-    return parts.take(2).map((part) => part[0].toUpperCase()).join();
+    return parts.take(2).map((part) => String.fromCharCode(part.runes.first).toUpperCase()).join();
   }
 }
