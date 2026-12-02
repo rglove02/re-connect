@@ -21,6 +21,7 @@ class InteractionsRepository {
     required InteractionType type,
     String? note,
     DateTime? occurredAt,
+    InteractionSource source = InteractionSource.manual
   }) async {
     final trimmed = note?.trim();
     await _db.interactionsDao.insertInteraction(
@@ -29,6 +30,7 @@ class InteractionsRepository {
         type: type,
         occurredAt: Value(occurredAt ?? DateTime.now()),
         note: Value((trimmed == null || trimmed.isEmpty) ? null : trimmed),
+        source: Value(source)
       ),
     );
   }
@@ -65,11 +67,34 @@ class InteractionsRepository {
     );
   }
 
+  Future<bool> logDetectedCall({
+    required int contactId,
+    required DateTime occurredAt
+  }) {
+    final at = DateTime.fromMillisecondsSinceEpoch(
+      (occurredAt.millisecondsSinceEpoch ~/ 1000) * 1000
+    );
+    final dayStart = DateTime(at.year, at.month, at.day);
+    final dayEnd = DateTime(at.year, at.month, at.day + 1);
+
+    return _db.transaction(() async {
+      final dao = _db.interactionsDao;
+      if (await dao.existsDetectedCallAt(contactId, at) || await dao.existsUserLoggedCallBetween(contactId, dayStart, dayEnd)) {
+        return false;
+      }
+      await dao.insertInteraction(
+        InteractionsCompanion.insert(contactId: contactId, type: InteractionType.phoneCall, occurredAt: Value(at), source: const Value(InteractionSource.callLog))
+      );
+      return true;
+    });
+  }
+
   Interaction _toModel(InteractionEntity e) => Interaction(
     id: e.id,
     contactId: e.contactId,
     type: e.type,
     occurredAt: e.occurredAt,
     note: e.note,
+    source: e.source,
   );
 }

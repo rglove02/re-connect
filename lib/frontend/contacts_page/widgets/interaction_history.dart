@@ -169,7 +169,7 @@ class InteractionDayGroup extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            interaction.type.label,
+                            interaction.source == InteractionSource.manual ? interaction.type.label : '${interaction.type.label} · ${interaction.source.label}',
                             style: theme.textTheme.bodySmall,
                           ),
                           if (interaction.note?.isNotEmpty ?? false)
