@@ -2,7 +2,8 @@ import 'package:flutter/painting.dart';
 
 // Fake tag colours for demo.
 const Map<String, Color> mockTagColors = {
-  'Family': Color(0xFFB8506F),
-  'Friends': Color(0xFF4A78A8),
-  'Coworkers': Color(0xFF9C6B1E),
+  'family': Color(0xFFB8506F),
+  'friend': Color(0xFF4A78A8),
+  'colleague': Color(0xFF9C6B1E),
+  'acquaintance': Color(0xFF6A5A9E),
 };

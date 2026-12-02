@@ -47,12 +47,20 @@ Map<String, Offset> layoutContacts(
   final spacing = _spacing(minGap(bubbleSize, floatDistance));
 
   // Decides order: earlier = closer to centre
-  final orderKey = {
+  final tieBreak = {
     for (final contact in contacts)
     contact.id: Random(stableSeed(contact.id)).nextDouble(),
   };
   final ordered = [...contacts]
-    ..sort((a, b) => orderKey[a.id]!.compareTo(orderKey[b.id]!));
+    ..sort((a, b){
+      final byCount = b.recentCount.compareTo(a.recentCount);
+      if (byCount != 0) return byCount;
+
+      final byRecency = _newestFirst(a.lastContactedAt, b.lastContactedAt);
+      if (byRecency != 0) return byRecency;
+
+      return tieBreak[a.id]!.compareTo(tieBreak[b.id]!);
+    });
   
   // Walk the spiral, giving each contact the next spot
   final positions = <String, Offset>{};
@@ -73,6 +81,13 @@ Offset _wobbleFor(Contact contact) {
   final direction = random.nextDouble() * 2 * pi;
   final amount = random.nextDouble() * _wobble;
   return Offset(cos(direction) * amount, sin(direction) * amount);
+}
+
+int _newestFirst(DateTime? a, DateTime? b) {
+  if (a == null && b == null) return 0; // equal, ask the next rule
+  if (a == null) return 1; // b goes first
+  if (b == null) return -1; // a goes first
+  return b.compareTo(a);
 }
 
 Offset floatOffset(String id, double t, double floatDistance) {

@@ -26,6 +26,33 @@ class InteractionsDao extends DatabaseAccessor<AppDatabase>
             ..limit(1))
           .getSingleOrNull();
 
+  // The newest interaction for every contact that has at least one
+  Stream<Map<int, DateTime>> watchLatestPerContact() {
+    final latest = interactions.occurredAt.max();
+    final query = selectOnly(interactions)
+      ..addColumns([interactions.contactId, latest])
+      ..groupBy([interactions.contactId]);
+
+    return query.watch().map((rows) => {
+      for (final row in rows)
+        row.read(interactions.contactId)!: row.read(latest)!,
+    });
+  }
+
+  // How many interactions each contact has had since [since]
+  Stream<Map<int, int>> watchCountsSince(DateTime since) {
+    final count = interactions.id.count();
+    final query = selectOnly(interactions)
+      ..addColumns([interactions.contactId, count])
+      ..where(interactions.occurredAt.isBiggerOrEqualValue(since))
+      ..groupBy([interactions.contactId]);
+
+    return query.watch().map((rows) => {
+      for (final row in rows)
+        row.read(interactions.contactId)!: row.read(count)!,
+    });
+  }
+
   Future<bool> existsDetectedCallAt(int contactId, DateTime at) async {
     final row = await (select(interactions)
               ..where(
