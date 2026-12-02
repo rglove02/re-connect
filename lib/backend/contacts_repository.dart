@@ -69,8 +69,8 @@ class ContactsRepository {
   }
 
 
-  Future<void> setReminderOverride(int contactId, int minutes) =>
-    _db.contactsDao.setReminderOverride(contactId, minutes, overridden: true);
+  // Future<void> setReminderOverride(int contactId, int minutes) =>
+  //   _db.contactsDao.setReminderOverride(contactId, minutes, overridden: true);
 
   Future<void> clearReminderOverride(int contactId) async {
     final contact = await _db.contactsDao.findById(contactId);
@@ -92,7 +92,7 @@ class ContactsRepository {
   Future<void> setReminderOverride(int contactId, int minutes) async {
     await _db.contactsDao.updateById(contactId, ContactsCompanion(
       reminderIntervalMinutes: Value(minutes),
-      hasCustomReminder: Value(true),   // ← this is the "override" flag
+      hasCustomReminder: Value(true),   // "override" flag
     ));
   }
 
