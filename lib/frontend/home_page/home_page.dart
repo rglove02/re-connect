@@ -9,6 +9,7 @@ import 'upcoming_list.dart';
 import 'home_header.dart';
 import 'mock_tags.dart';
 import 'edge_fade.dart';
+import '../contacts_page/contacts_details_page.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -21,16 +22,10 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
 
   void _onBubbleTapped(Contact contact) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(content: Text('Tapped ${contact.name}')),
-
-      // // For Testing
-      // SnackBar(content: Text(
-      //   '${contact.name}: ${contact.recentCount} recent, '
-      //   'overdue: ${contact.isOverdue}',
-      // )),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContactDetailPage(contactId: int.parse(contact.id)),
+      ),
     );
   }
 

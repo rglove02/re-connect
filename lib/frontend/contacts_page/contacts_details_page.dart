@@ -11,6 +11,7 @@ import 'contacts_form_page.dart';
 import 'contacts_notes_page.dart';
 import 'widgets/interaction_history.dart';
 import 'widgets/log_interaction_sheet.dart';
+import '../../backend/reminders/due_date.dart';
 
 class ContactDetailPage extends ConsumerWidget {
   const ContactDetailPage({
@@ -53,6 +54,21 @@ class ContactDetailPage extends ConsumerWidget {
     if (days <= 0) return 'Last contact: today';
     if (days == 1) return 'Last contact: yesterday';
     return 'Last contact: $days days ago';
+  }
+
+  /// Matches the red dot on the home map: null when not overdue
+  String? _overdueText(ContactEntity contact, DateTime? last) {
+    if (!contact.notificationsEnabled) return null;
+    final due = dueAt(
+      lastContactedAt: last,
+      createdAt: contact.createdAt,
+      intervalMinutes: contact.reminderIntervalMinutes,
+    );
+    final now = DateTime.now();
+    if (now.isBefore(due)) return null;
+    final days = _daysBetween (due, now);
+    if (days == 0) return 'Reminder due today';
+    return 'Overdue by $days ${days == 1 ? 'day' : 'days'}';
   }
 
   /// Next reminder = last contact (or when the contact was added, if none
@@ -217,6 +233,19 @@ class ContactDetailPage extends ConsumerWidget {
                 ),
               ),
 
+              if (_overdueText(currentContact, lastContact) case final overdue?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    overdue,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                
               const SizedBox(height: 8),
 
               if (currentContact.relationshipLabel.isNotEmpty)
