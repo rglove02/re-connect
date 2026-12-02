@@ -124,4 +124,24 @@ class NotificationPreferences {
       for (final r in plan) '${r.contactId}:${r.fireAt.millisecondsSinceEpoch}',
     ]);
   }
+
+
+  Future<void> clearAll() async {
+    final store = await SharedPreferences.getInstance();
+    await store.clear();
+  }
+
+  Future<void> clearAll() async {
+    final store = await SharedPreferences.getInstance();
+    await store.remove(_pushEnabledKey);
+    await store.remove(_slotsKey);
+    await store.remove(_dailyLimitKey);
+    await store.remove(_perTimeKey);
+    await store.remove(_planKey);
+    await store.remove(_mutedKey);
+  }
+
+
+
+
 }

@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../backend/contacts_providers.dart';
+import '../backend/reminders/reminder_providers.dart';
 import '../notification_page/notif_type_page.dart';
 import 'debug_notification_tools.dart';
 import 'policy_page.dart';
 import 'support_page.dart';
 
-class SettingsPage extends StatefulWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
-// A stateful widget that represents the settings page of the app, providing options for notifications, privacy policy, terms of service, support, and account data deletion.
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  bool _clearing = false;
+
   void _openPolicy(String title, String body) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => PolicyPage(title: title, body: body),
-      ),
+      MaterialPageRoute(builder: (_) => PolicyPage(title: title, body: body)),
     );
   }
 
@@ -75,7 +77,14 @@ class _SettingsPageState extends State<SettingsPage> {
               'Delete Account Data',
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: _clearing
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.chevron_right),
+            enabled: !_clearing,
             onTap: _confirmDeleteAccountData,
           ),
           const Divider(height: 1),
@@ -86,37 +95,57 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // A private method that shows a confirmation dialog for deleting account data. If confirmed, it displays a snackbar indicating that the deletion request has been made.
   Future<void> _confirmDeleteAccountData() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Account Data?'),
         content: const Text(
-          'This will permanently delete your account data. '
+          'This will permanently delete all contacts, interactions, '
+          'relationship defaults, and reminder settings. '
           'This action cannot be undone.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Delete'),
           ),
         ],
       ),
     );
 
-    if (confirmed == true) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _clearing = true);
+    try {
+      // 1. Actually clear everything.
+      await ref.read(clearDataServiceProvider).clearAll();
+
+      // 2. Force the reminder scheduler to rebuild its plan from the now-empty DB.
+      await ref.read(reminderSchedulerProvider).sync();
+
+      // 3. Drop any cached AsyncValues so the UI reflects the wipe.
+      ref.invalidate(contactsProvider);
+      ref.invalidate(relationshipTypesProvider);
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Account data deletion requested.')),
+        const SnackBar(content: Text('All data cleared.')),
       );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not clear data: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _clearing = false);
     }
   }
 }

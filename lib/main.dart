@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'backend/contacts_providers.dart';
+<<<<<<< Updated upstream
 import 'backend/contacts_repository.dart';
+=======
+import 'backend/interactions_providers.dart';
+>>>>>>> Stashed changes
 import 'backend/reminders/notification_service.dart';
 import 'backend/reminders/reminder_providers.dart';
 import 'backend/reminders/reminder_sync.dart';

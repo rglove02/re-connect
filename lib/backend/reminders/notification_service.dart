@@ -279,6 +279,13 @@ class NotificationService {
     );
   }
 
+  /// Cancels every pending notification, including the refresh notice.
+  Future<void> cancelAllPending() async {
+    if (!_initialized) return;
+    await _plugin.cancelAllPendingNotifications();
+  }
+
+
   Future<AndroidScheduleMode> _scheduleMode() async {
     if (!_isAndroid) {
       return AndroidScheduleMode.exactAllowWhileIdle;

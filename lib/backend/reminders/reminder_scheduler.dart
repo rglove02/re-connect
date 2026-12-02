@@ -9,18 +9,13 @@ import 'reminder_planner.dart';
 
 class ReminderScheduler {
   ReminderScheduler({
-    required NotificationService notifications,
+    required this._notifications,
     required InteractionsRepository interactions,
-    required Future<List<ContactEntity>> Function() loadContacts,
-    required NotificationPreferences preferences,
-    ReminderPlanner planner = const ReminderPlanner(),
-    DateTime Function() clock = DateTime.now,
-  }) : _notifications = notifications,
-  _interactions = interactions,
-  _loadContacts = loadContacts,
-  _preferences = preferences,
-  _planner = planner,
-  _clock = clock;
+    required this._loadContacts,
+    required this._preferences,
+    this._planner = const ReminderPlanner(),
+    this._clock = DateTime.now,
+  }) : _interactions = interactions;
 
   final NotificationService _notifications;
   final InteractionsRepository _interactions;

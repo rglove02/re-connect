@@ -1,4 +1,3 @@
-import 'contacts_repository.dart';
 
 /// Returns the contacts that match [query] by name or phone number.
 List<ContactEntity> searchContacts(List<ContactEntity> contacts, String query) {

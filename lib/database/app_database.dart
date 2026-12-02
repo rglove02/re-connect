@@ -99,6 +99,24 @@ class AppDatabase extends _$AppDatabase {
         }
       });
 
+  /// Wipes user data: contacts, interactions, custom relationship types.
+  /// Re-seeds the built-in relationship defaults so the app is usable
+  /// immediately after clearing.
+  Future<void> clearAllData() async {
+    await transaction(() async {
+      await delete(interactions).go();
+      await delete(contacts).go();
+      await customStatement('DELETE FROM relationship_types');
+      // Re-seed the built-in defaults so the form still works.
+      await _createRelationshipTypes();
+    });
+  }
+
+
+
+
+
+
   @override // this is for how the database knows when to be created or when to persist between schema upgrades / new versions of the app
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
