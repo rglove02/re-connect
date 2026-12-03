@@ -30,6 +30,7 @@ class OnboardingScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final textAlign = centered ? TextAlign.center : TextAlign.start;
 
     return CustomScrollView(
@@ -92,13 +93,16 @@ class OnboardingScaffold extends StatelessWidget {
                 ),
                 if (secondaryLabel != null) ...[
                   const SizedBox(height: 8),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        foregroundColor: colors.onSurface,
+                        backgroundColor: colors.surfaceContainerLowest,
+                        side: BorderSide(color: colors.secondary, width: 1.5),
+                      ),
+                      onPressed: onSecondary,
+                      child: Text(secondaryLabel!),
                     ),
-                    onPressed: onSecondary,
-                    child: Text(secondaryLabel!),
-                  ),
                 ],
               ],
             ),
