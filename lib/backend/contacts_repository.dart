@@ -14,6 +14,7 @@ class ContactInput {
       this.relationshipLabel = '',
       this.notes = '',
       this.reminderIntervalMinutes = ReminderInterval.defaultMinutes,
+      this.reminderIntervalOverrideMinutes, 
       this.notificationsEnabled = true,
   });
 
@@ -22,6 +23,7 @@ class ContactInput {
   final String relationshipLabel;
   final String notes;
   final int reminderIntervalMinutes;
+  final int? reminderIntervalOverrideMinutes;
   final bool notificationsEnabled;
 }
 
@@ -43,6 +45,7 @@ class ContactsRepository {
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
         reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
+        reminderIntervalOverrideMinutes: Value(input.reminderIntervalOverrideMinutes),
         notificationsEnabled: Value(input.notificationsEnabled),
       )
     );
@@ -59,6 +62,7 @@ class ContactsRepository {
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
         reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
+        reminderIntervalOverrideMinutes: Value(input.reminderIntervalOverrideMinutes),
         notificationsEnabled: Value(input.notificationsEnabled)
       )
     );

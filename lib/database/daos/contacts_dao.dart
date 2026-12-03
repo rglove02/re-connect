@@ -76,4 +76,19 @@ class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin 
       }
     });
   }
+
+  Future<void> applyTagFrequencyToContacts({
+    required String relationshipLabel,
+    required int newFrequencyMinutes,
+  }) async {
+    await transaction(() async {
+      await (update(contacts)..where((c) => 
+            c.relationshipLabel.equals(relationshipLabel) & 
+            c.reminderIntervalOverrideMinutes.isNull()))
+          .write(ContactsCompanion(
+            reminderIntervalMinutes: Value(newFrequencyMinutes),
+          ));
+    });
+  }
+
 }
