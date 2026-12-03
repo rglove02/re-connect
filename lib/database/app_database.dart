@@ -135,6 +135,23 @@ class AppDatabase extends _$AppDatabase {
 
     Future<void> deleteSetting(String key) => customStatement('DELETE FROM app_settings WHERE key = ?', [key]);
 
+    // Clears all locally stored app data and restores default relationships
+    Future<void> clearAllData() async {
+      await transaction(() async {
+        // Deletes all interaction history
+        await delete(interactions).go();
+
+        // Deletes all contacts, including notes and reminder settings
+        await delete(contacts).go();
+
+        // Removes custom relationships and restores default frequencies
+        await resetRelationshipTypes(deleteCustom: true);
+
+        // Clears saved app settings
+        await customStatement('DELETE FROM app_settings');
+      });
+    }
+
   @override // this is for how the database knows when to be created or when to persist between schema upgrades / new versions of the app
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
