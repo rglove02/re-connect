@@ -4,6 +4,7 @@ import 'debug_notification_tools.dart';
 import 'auto_log_page.dart';
 import 'policy_page.dart';
 import 'support_page.dart';
+import '../onboarding_page/debug_onboarding_tools.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -94,6 +95,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const Divider(height: 1),
           // TEMP: notification debug buttons, remove when done
           const DebugNotificationTools(),
+          const DebugOnboardingTools(),
         ],
       ),
     );
