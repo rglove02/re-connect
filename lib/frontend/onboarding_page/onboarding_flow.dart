@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../backend/onboarding/onboarding_storage.dart';
 import '../../backend/call_log/call_log_providers.dart';
 import 'widgets/onboarding_footer.dart';
@@ -7,6 +8,7 @@ import '../nav_bar/nav_bar.dart';
 import 'steps/welcome_step.dart';
 import 'widgets/onboarding_scaffold.dart';
 import 'steps/contact_access.dart';
+import 'steps/contact_list_step.dart';
 
 // Every screen onboarding can show, in order
 enum OnboardingStep {
@@ -33,18 +35,21 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   OnboardingStep _current = OnboardingStep.welcome;
   bool _tagNow = false;
   bool _contactsAllowed = true;
+  bool _hasPeople = true;
 
   // The steps this user will see based on their choices and the platform
   List<OnboardingStep> get _steps => [
     OnboardingStep.welcome,
     OnboardingStep.contactAccess,
     if (_contactsAllowed) ...[
-        OnboardingStep.contactList,
-      if (ref.read(callLogSourceProvider).isSupported)
-        OnboardingStep.callHistory,
-      OnboardingStep.tagNow,
-      if (_tagNow) OnboardingStep.tagPeople,
-      OnboardingStep.frequency,
+      OnboardingStep.contactList,
+      if (_hasPeople) ...[
+        if (ref.read(callLogSourceProvider).isSupported)
+          OnboardingStep.callHistory,
+        OnboardingStep.tagNow,
+        if (_tagNow) OnboardingStep.tagPeople,
+        OnboardingStep.frequency,
+      ],
     ],
     OnboardingStep.bestTime,
     OnboardingStep.notifications,
@@ -77,19 +82,26 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     _next();
   }
 
+  void _onContactsChosen(int peopleCount) {
+    _hasPeople = peopleCount > 0;
+    _next();
+  }
+
   Future<void> _finish() async {
     await ref.read(onboardingStorageProvider).markCompleted();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-    MaterialPageRoute<void>(builder: (_) => const NavBar()),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute<void>(builder: (_) => const NavBar()));
   }
 
   // Placeholders for now
   Widget _buildStep(OnboardingStep step) => switch (step) {
     OnboardingStep.welcome => WelcomeStep(onContinue: _next),
-    OnboardingStep.contactAccess =>
-      ContactAccessStep(onAnswered: _onContactsAnswered),
+    OnboardingStep.contactAccess => ContactAccessStep(
+      onAnswered: _onContactsAnswered,
+    ),
+    OnboardingStep.contactList => ContactListStep(onDone: _onContactsChosen),
     OnboardingStep.tagNow => _PlaceholderStep(
       title: 'Sort your people into groups now?',
       buttonLabel: 'Tag now',
@@ -97,11 +109,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       secondaryLabel: 'Do it later',
       onSecondary: () => _chooseTagNow(false),
     ),
-  _ => _PlaceholderStep(
-    title: step.name,
-    buttonLabel: 'Continue',
-    onContinue: _next,
-  ),
+    _ => _PlaceholderStep(
+      title: step.name,
+      buttonLabel: 'Continue',
+      onContinue: _next,
+    ),
   };
 
   @override
@@ -170,4 +182,3 @@ class _PlaceholderStep extends StatelessWidget {
     );
   }
 }
-
