@@ -6,6 +6,7 @@ import 'widgets/onboarding_footer.dart';
 import '../nav_bar/nav_bar.dart';
 import 'steps/welcome_step.dart';
 import 'widgets/onboarding_scaffold.dart';
+import 'steps/contact_access.dart';
 
 // Every screen onboarding can show, in order
 enum OnboardingStep {
@@ -31,17 +32,20 @@ class OnboardingFlow extends ConsumerStatefulWidget {
 class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   OnboardingStep _current = OnboardingStep.welcome;
   bool _tagNow = false;
+  bool _contactsAllowed = true;
 
   // The steps this user will see based on their choices and the platform
   List<OnboardingStep> get _steps => [
     OnboardingStep.welcome,
     OnboardingStep.contactAccess,
-    OnboardingStep.contactList,
-    if (ref.read(callLogSourceProvider).isSupported)
-      OnboardingStep.callHistory,
-    OnboardingStep.tagNow,
-    if (_tagNow) OnboardingStep.tagPeople,
-    OnboardingStep.frequency,
+    if (_contactsAllowed) ...[
+        OnboardingStep.contactList,
+      if (ref.read(callLogSourceProvider).isSupported)
+        OnboardingStep.callHistory,
+      OnboardingStep.tagNow,
+      if (_tagNow) OnboardingStep.tagPeople,
+      OnboardingStep.frequency,
+    ],
     OnboardingStep.bestTime,
     OnboardingStep.notifications,
   ];
@@ -68,6 +72,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     _next();
   }
 
+  void _onContactsAnswered(bool allowed) {
+    _contactsAllowed = allowed;
+    _next();
+  }
+
   Future<void> _finish() async {
     await ref.read(onboardingStorageProvider).markCompleted();
     if (!mounted) return;
@@ -79,6 +88,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   // Placeholders for now
   Widget _buildStep(OnboardingStep step) => switch (step) {
     OnboardingStep.welcome => WelcomeStep(onContinue: _next),
+    OnboardingStep.contactAccess =>
+      ContactAccessStep(onAnswered: _onContactsAnswered),
     OnboardingStep.tagNow => _PlaceholderStep(
       title: 'Sort your people into groups now?',
       buttonLabel: 'Tag now',
