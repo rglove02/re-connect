@@ -17,6 +17,10 @@ class Contacts extends Table {
   IntColumn get reminderIntervalMinutes => integer()
     .withDefault(const Constant(20160))();
 
+  // Null means the contact inherits the relationship tag's frequency.
+  // A non-null value means the user explicitly set a custom frequency for this contact.
+  IntColumn get reminderIntervalOverrideMinutes => integer().nullable()();
+
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get nativeContactId => text().nullable()();
   TextColumn get photoUri => text().nullable()();
