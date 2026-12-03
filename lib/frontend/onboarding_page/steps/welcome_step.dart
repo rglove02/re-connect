@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../widgets/onboarding_scaffold.dart';
 
 class WelcomeStep extends StatelessWidget {

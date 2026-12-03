@@ -41,8 +41,8 @@ class OnboardingScaffold extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
             child: Column(
               crossAxisAlignment: centered
-                ? CrossAxisAlignment.center
-                : CrossAxisAlignment.start,
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               children: [
                 if (showLogo)
                   Align(
@@ -78,10 +78,7 @@ class OnboardingScaffold extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (child != null) ...[
-                  const SizedBox(height: 24),
-                  child!,
-                ],
+                if (child != null) ...[const SizedBox(height: 24), child!],
                 const Spacer(),
                 const SizedBox(height: 24),
                 FilledButton(
@@ -93,16 +90,16 @@ class OnboardingScaffold extends StatelessWidget {
                 ),
                 if (secondaryLabel != null) ...[
                   const SizedBox(height: 8),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                        foregroundColor: colors.onSurface,
-                        backgroundColor: colors.surfaceContainerLowest,
-                        side: BorderSide(color: colors.secondary, width: 1.5),
-                      ),
-                      onPressed: onSecondary,
-                      child: Text(secondaryLabel!),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      foregroundColor: colors.onSurface,
+                      backgroundColor: colors.surfaceContainerLowest,
+                      side: BorderSide(color: colors.secondary, width: 1.5),
                     ),
+                    onPressed: onSecondary,
+                    child: Text(secondaryLabel!),
+                  ),
                 ],
               ],
             ),

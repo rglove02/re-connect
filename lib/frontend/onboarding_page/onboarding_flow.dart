@@ -10,6 +10,12 @@ import 'widgets/onboarding_scaffold.dart';
 import 'steps/contact_access.dart';
 import 'steps/contact_list_step.dart';
 
+import 'dart:async';
+
+import '../../backend/reminders/reminder_providers.dart';
+import 'steps/best_time_step.dart';
+import 'steps/notification_access_step.dart';
+
 // Every screen onboarding can show, in order
 enum OnboardingStep {
   welcome,
@@ -89,6 +95,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   Future<void> _finish() async {
     await ref.read(onboardingStorageProvider).markCompleted();
+    unawaited(ref.read(reminderSchedulerProvider).sync());
     if (!mounted) return;
     Navigator.of(
       context,
@@ -109,6 +116,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       secondaryLabel: 'Do it later',
       onSecondary: () => _chooseTagNow(false),
     ),
+    OnboardingStep.bestTime => BestTimeStep(onDone: _next),
+    OnboardingStep.notifications => NotificationAccessStep(onDone: _next),
     _ => _PlaceholderStep(
       title: step.name,
       buttonLabel: 'Continue',

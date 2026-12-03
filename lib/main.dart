@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import 'backend/call_log/call_log_background.dart';
 import 'backend/call_log/call_log_providers.dart';
 import 'backend/contacts_providers.dart';
@@ -17,7 +19,6 @@ import 'frontend/nav_bar/nav_bar.dart';
 import 'frontend/theme/app_theme.dart';
 import 'backend/onboarding/onboarding_storage.dart';
 import 'frontend/onboarding_page/onboarding_flow.dart';
-
 
 final _navigatorKey = GlobalKey<NavigatorState>();
 late final ProviderContainer _container;
@@ -41,25 +42,24 @@ Future<void> main() async {
     }
   }
 
-  final showOnboarding =
-    !await _container.read(onboardingStorageProvider).isCompleted();
-  
+  final showOnboarding = !await _container
+      .read(onboardingStorageProvider)
+      .isCompleted();
+
   debugPrint('showOnboarding: $showOnboarding');
 
   runApp(
     UncontrolledProviderScope(
       container: _container,
       child: MyApp(showOnboarding: showOnboarding),
-    )
+    ),
   );
 
   // A tap or action button that started the app runs once the UI exists.
-  WidgetsBinding.instance.addPostFrameCallback(
-    (_) {
-      notifications.handleLaunchNotification();
-      unawaited(_onAppResumed());
-    }
-  );
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    notifications.handleLaunchNotification();
+    unawaited(_onAppResumed());
+  });
 }
 
 Future<void> _onAppResumed() async {
@@ -74,33 +74,43 @@ Future<void> _onAppResumed() async {
   }
 }
 
-Future<void> _confirmCall(({int contactId, DateTime launchedAt}) pending) async {
+Future<void> _confirmCall(
+  ({int contactId, DateTime launchedAt}) pending,
+) async {
   final contact = await _loadContact(pending.contactId);
   final overlayContext = _navigatorKey.currentState?.overlay?.context;
   if (contact == null || overlayContext == null) {
     return;
   }
 
-  final didReachOut = await showDialog(context: overlayContext, builder: (dialogContext) => AlertDialog(
-    title: Text('Did you reach out? We can add it to their history.'),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('No')
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Yes, log it')
-      )
-    ],
-  ));
+  final didReachOut = await showDialog(
+    context: overlayContext,
+    builder: (dialogContext) => AlertDialog(
+      title: Text('Did you reach out? We can add it to their history.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('No'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Yes, log it'),
+        ),
+      ],
+    ),
+  );
   if (didReachOut != true) {
     return;
   }
 
-  await _container.read(interactionsRepositoryProvider).log(
-    contactId: contact.id,
-    type: InteractionType.phoneCall,
-    occurredAt: pending.launchedAt,
-    source: InteractionSource.callPrompt
-  );
+  await _container
+      .read(interactionsRepositoryProvider)
+      .log(
+        contactId: contact.id,
+        type: InteractionType.phoneCall,
+        occurredAt: pending.launchedAt,
+        source: InteractionSource.callPrompt,
+      );
   unawaited(_container.read(reminderSchedulerProvider).sync());
   _showMessage('Call logged.');
 }
@@ -108,13 +118,16 @@ Future<void> _confirmCall(({int contactId, DateTime launchedAt}) pending) async 
 void _openContact(int contactId) {
   _navigatorKey.currentState?.push(
     MaterialPageRoute<void>(
-      builder: (_) => ContactDetailPage(contactId: contactId)
-    )
+      builder: (_) => ContactDetailPage(contactId: contactId),
+    ),
   );
 }
 
 Future<ContactEntity?> _loadContact(int contactId) async {
-  final contacts = await _container.read(contactsRepositoryProvider).watchContacts().first;
+  final contacts = await _container
+      .read(contactsRepositoryProvider)
+      .watchContacts()
+      .first;
   for (final contact in contacts) {
     if (contact.id == contactId) {
       return contact;
@@ -138,7 +151,9 @@ Future<void> _callNow(int contactId) async {
   final contact = await _loadContact(contactId);
   final number = contact?.phoneNumber?.trim();
   if (number == null || number.isEmpty) {
-    _showMessage('No phone number saved for ${contact?.name ?? 'this contact'}');
+    _showMessage(
+      'No phone number saved for ${contact?.name ?? 'this contact'}',
+    );
     return;
   }
   final launched = await launchUrl(Uri(scheme: 'tel', path: number));
@@ -159,8 +174,8 @@ Future<void> _reachedOut(int contactId) async {
   }
   navigator.push(
     MaterialPageRoute<void>(
-      builder: (_) => ContactDetailPage(contactId: contactId)
-    )
+      builder: (_) => ContactDetailPage(contactId: contactId),
+    ),
   );
   // The overlay context was read after the awaits above, so it is still valid.
   // ignore: use_build_context_synchronously
@@ -181,7 +196,8 @@ class MyApp extends StatelessWidget {
       theme: appTheme,
       builder: (context, child) => ReminderSync(
         onResumed: _onAppResumed,
-        child: child ?? const SizedBox.shrink()),
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: showOnboarding ? const OnboardingFlow() : const NavBar(),
     );
   }

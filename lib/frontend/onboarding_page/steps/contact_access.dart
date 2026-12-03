@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../backend/contacts_providers.dart';
 import '../widgets/onboarding_scaffold.dart';
 
@@ -18,8 +19,9 @@ class _ContactAccessStepState extends ConsumerState<ContactAccessStep> {
 
   Future<void> _allow() async {
     setState(() => _asking = true);
-    final granted =
-      await ref.read(phoneContactsServiceProvider).requestPermission();
+    final granted = await ref
+        .read(phoneContactsServiceProvider)
+        .requestPermission();
     if (!mounted) return;
     setState(() => _asking = false);
 
@@ -35,13 +37,12 @@ class _ContactAccessStepState extends ConsumerState<ContactAccessStep> {
     widget.onAnswered(granted);
   }
 
-  @override 
+  @override
   Widget build(BuildContext context) {
     return OnboardingScaffold(
       hero: const OnboardingIcon(Icons.people_outline),
       title: 'Choose who to stay connected with',
-      body:
-        'Re:Connect reads your contacts so you can pick the people you want to keep in touch with.',
+      body: 'Re:Connect reads your contacts so you can pick the people you want to keep in touch with.',
       primaryLabel: _asking ? 'Asking...' : 'Allow access',
       onPrimary: _asking ? null : _allow,
       secondaryLabel: 'Not now',
@@ -69,7 +70,10 @@ class _PrivacyPoints extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: 8),
         child: Column(
           children: [
-            _Point(Icons.checklist_outlined, 'You choose each person. Nothing is added without you.'),
+            _Point(
+              Icons.checklist_outlined,
+              'You choose each person. Nothing is added without you.',
+            ),
             _Point(Icons.lock_outline, 'Everything stays on this device.'),
             _Point(Icons.edit_outlined, 'Add or remove people anytime.'),
           ],
@@ -84,7 +88,7 @@ class _Point extends StatelessWidget {
 
   final IconData icon;
   final String text;
-  
+
   @override
   Widget build(BuildContext context) {
     return ListTile(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../../../backend/contacts_providers.dart';
 import '../../../backend/phone_contacts_service.dart';
 
@@ -67,8 +68,8 @@ class _ContactListStepState extends ConsumerState<ContactListStep> {
   Future<void> _continue() async {
     setState(() => _saving = true);
     final chosen = _contacts!
-      .where((c) => _selected.contains(c.nativeContactId))
-      .toList();
+        .where((c) => _selected.contains(c.nativeContactId))
+        .toList();
     try {
       if (chosen.isNotEmpty) {
         await ref.read(contactsRepositoryProvider).importSelected(chosen);
@@ -77,7 +78,9 @@ class _ContactListStepState extends ConsumerState<ContactListStep> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't add those people. Please try again.")),
+        const SnackBar(
+          content: Text("Couldn't add those people. Please try again."),
+        ),
       );
       return;
     }
@@ -86,13 +89,13 @@ class _ContactListStepState extends ConsumerState<ContactListStep> {
   }
 
   static String _initials(String name) => name
-    .trim()
-    .split(RegExp(r'\s+'))
-    .take(2)
-    .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
-    .join();
-  
-  @override 
+      .trim()
+      .split(RegExp(r'\s+'))
+      .take(2)
+      .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
+      .join();
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final contacts = _contacts;
@@ -134,14 +137,14 @@ class _ContactListStepState extends ConsumerState<ContactListStep> {
           const SizedBox(height: 8),
           Expanded(
             child: contacts == null
-              ? const Center(child: CircularProgressIndicator())
-              : contacts.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : contacts.isEmpty
                 ? const Center(
-                  child: Text(
-                    'There are no contacts on this phone yet. You can add people by hand later.',
-                    textAlign: TextAlign.center,
-                  ),
-                )
+                    child: Text(
+                      'There are no contacts on this phone yet. You can add people by hand later.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
                 : _buildList(),
           ),
           _buildBottomBar(theme),
@@ -149,25 +152,26 @@ class _ContactListStepState extends ConsumerState<ContactListStep> {
       ),
     );
   }
- 
+
   Widget _buildList() {
     final visible = _visible;
     if (visible.isEmpty) {
       return const Center(child: Text('No one matches your search.'));
     }
     final selectable = visible
-      .where((c) => !_alreadyAdded.contains(c.nativeContactId))
-      .toList();
-    final selectedCount =
-      selectable.where((c) => _selected.contains(c.nativeContactId)).length;
+        .where((c) => !_alreadyAdded.contains(c.nativeContactId))
+        .toList();
+    final selectedCount = selectable
+        .where((c) => _selected.contains(c.nativeContactId))
+        .length;
 
     // true = all ticked, false = none, null = some (show a dash)
     final bool? allValue = selectedCount == 0
-      ? false
-      : selectedCount == selectable.length
+        ? false
+        : selectedCount == selectable.length
         ? true
         : null;
-    
+
     return Column(
       children: [
         CheckboxListTile(
@@ -179,8 +183,8 @@ class _ContactListStepState extends ConsumerState<ContactListStep> {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           onChanged: selectable.isEmpty
-            ? null
-            : (_) => _toggleAll(selectable, allValue != true),
+              ? null
+              : (_) => _toggleAll(selectable, allValue != true),
         ),
         const Divider(height: 1),
         Expanded(
@@ -195,7 +199,11 @@ class _ContactListStepState extends ConsumerState<ContactListStep> {
                 key: ValueKey(id),
                 contentPadding: EdgeInsets.zero,
                 secondary: CircleAvatar(child: Text(_initials(contact.name))),
-                title: Text(contact.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(
+                  contact.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 subtitle: added ? const Text('Already added') : null,
                 value: added || _selected.contains(id),
                 onChanged: added ? null : (_) => _toggle(id),
@@ -218,8 +226,8 @@ class _ContactListStepState extends ConsumerState<ContactListStep> {
               liveRegion: true,
               child: Text(
                 count == 0
-                  ? 'No one selected'
-                  : '$count ${count == 1 ? 'person' : 'people'} selected',
+                    ? 'No one selected'
+                    : '$count ${count == 1 ? 'person' : 'people'} selected',
                 style: theme.textTheme.bodyLarge,
               ),
             ),
