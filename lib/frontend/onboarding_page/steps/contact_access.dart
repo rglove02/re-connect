@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../backend/contacts_providers.dart';
 import '../widgets/onboarding_scaffold.dart';
+import '../widgets/onboarding_points.dart';
 
 // Explains why we need contacts, then asks the phone for permission
 class ContactAccessStep extends ConsumerStatefulWidget {
@@ -47,54 +48,12 @@ class _ContactAccessStepState extends ConsumerState<ContactAccessStep> {
       onPrimary: _asking ? null : _allow,
       secondaryLabel: 'Not now',
       onSecondary: _asking ? null : () => widget.onAnswered(false),
-      child: const _PrivacyPoints(),
+      child: const OnboardingPoints([
+        (Icons.checklist_outlined, 'You choose each person. Nothing is added without you.'),
+        (Icons.lock_outline, 'Everything stays on this device.'),
+        (Icons.edit_outlined, 'Add or remove people anytime'),
+      ]),
     );
   }
 }
 
-// What happens with their contacts, in three short points
-class _PrivacyPoints extends StatelessWidget {
-  const _PrivacyPoints();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      color: colors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          children: [
-            _Point(
-              Icons.checklist_outlined,
-              'You choose each person. Nothing is added without you.',
-            ),
-            _Point(Icons.lock_outline, 'Everything stays on this device.'),
-            _Point(Icons.edit_outlined, 'Add or remove people anytime.'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Point extends StatelessWidget {
-  const _Point(this.icon, this.text);
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      dense: true,
-      leading: Icon(icon),
-      title: Text(text, style: Theme.of(context).textTheme.bodyMedium),
-    );
-  }
-}

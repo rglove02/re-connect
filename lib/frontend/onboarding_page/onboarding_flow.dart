@@ -15,6 +15,7 @@ import 'dart:async';
 import '../../backend/reminders/reminder_providers.dart';
 import 'steps/best_time_step.dart';
 import 'steps/notification_access_step.dart';
+import 'steps/call_history_step.dart';
 
 // Every screen onboarding can show, in order
 enum OnboardingStep {
@@ -109,6 +110,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       onAnswered: _onContactsAnswered,
     ),
     OnboardingStep.contactList => ContactListStep(onDone: _onContactsChosen),
+    OnboardingStep.callHistory => CallHistoryStep(onDone: _next),
     OnboardingStep.tagNow => _PlaceholderStep(
       title: 'Sort your people into groups now?',
       buttonLabel: 'Tag now',
