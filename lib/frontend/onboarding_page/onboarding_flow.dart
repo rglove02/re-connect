@@ -1,31 +1,172 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../backend/onboarding/onboarding_storage.dart';
+import '../../backend/call_log/call_log_providers.dart';
+import 'widgets/onboarding_footer.dart';
 import '../nav_bar/nav_bar.dart';
 
-// First launch walkthrough
-class OnboardingFlow extends ConsumerWidget {
+// Every screen onboarding can show, in order
+enum OnboardingStep {
+  welcome,
+  contactAccess,
+  contactList,
+  callHistory,
+  tagNow,
+  tagPeople,
+  frequency,
+  bestTime,
+  notifications,
+}
+
+// First-launch walkthrough
+class OnboardingFlow extends ConsumerStatefulWidget {
   const OnboardingFlow({super.key});
 
-  Future<void> _finish(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<OnboardingFlow> createState() => _OnboardingFlowState();
+}
+
+class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
+  OnboardingStep _current = OnboardingStep.welcome;
+  bool _tagNow = false;
+
+  // The steps this user will see based on their choices and the platform
+  List<OnboardingStep> get _steps => [
+    OnboardingStep.welcome,
+    OnboardingStep.contactAccess,
+    OnboardingStep.contactList,
+    if (ref.read(callLogSourceProvider).isSupported)
+      OnboardingStep.callHistory,
+    OnboardingStep.tagNow,
+    if (_tagNow) OnboardingStep.tagPeople,
+    OnboardingStep.frequency,
+    OnboardingStep.bestTime,
+    OnboardingStep.notifications,
+  ];
+
+  void _next() {
+    final steps = _steps;
+    final index = steps.indexOf(_current);
+    if (index == steps.length - 1) {
+      _finish();
+    } else {
+      setState(() => _current = steps[index + 1]);
+    }
+  }
+
+  void _back() {
+    final steps = _steps;
+    final index = steps.indexOf(_current);
+    if (index > 0) setState(() => _current = steps[index - 1]);
+  }
+
+  // "Tag now" adds the tagging step, "Do it later" skips it
+  void _chooseTagNow(bool tagNow) {
+    _tagNow = tagNow;
+    _next();
+  }
+
+  Future<void> _finish() async {
     await ref.read(onboardingStorageProvider).markCompleted();
-    if(!context.mounted) return;
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const NavBar()),
+    MaterialPageRoute<void>(builder: (_) => const NavBar()),
     );
   }
 
+  // Placeholders for now
+  Widget _buildStep(OnboardingStep step) => switch (step) {
+    OnboardingStep.welcome => _PlaceholderStep(
+      title: 'Welcome',
+      buttonLabel: 'Get Started',
+      onContinue: _next,
+    ),
+    OnboardingStep.tagNow => _PlaceholderStep(
+      title: 'Sort your people into groups now?',
+      buttonLabel: 'Tag now',
+      onContinue: () => _chooseTagNow(true),
+      secondaryLabel: 'Do it later',
+      onSecondary: () => _chooseTagNow(false),
+    ),
+  _ => _PlaceholderStep(
+    title: step.name,
+    buttonLabel: 'Continue',
+    onContinue: _next,
+  ),
+  };
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: FilledButton(
-            onPressed: () => _finish(context, ref),
-            child: const Text('Get Started'),
+  Widget build(BuildContext context) {
+    final steps = _steps;
+    final index = steps.indexOf(_current);
+
+    return PopScope(
+      canPop: _current == OnboardingStep.welcome,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: KeyedSubtree(
+                    key: ValueKey(_current),
+                    child: _buildStep(_current),
+                  ),
+                ),
+              ),
+              if (_current != OnboardingStep.welcome)
+                OnboardingFooter(
+                  step: index,
+                  total: steps.length - 1,
+                  onBack: _back,
+                ),
+            ],
           ),
         ),
       ),
     );
   }
 }
+
+// Temporary stand-in until each real screen is built
+class _PlaceholderStep extends StatelessWidget {
+  const _PlaceholderStep({
+    required this.title,
+    required this.buttonLabel,
+    required this.onContinue,
+    this.secondaryLabel,
+    this.onSecondary,
+  });
+
+  final String title;
+  final String buttonLabel;
+  final VoidCallback onContinue;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 32),
+          FilledButton(onPressed: onContinue, child: Text(buttonLabel)),
+          if (secondaryLabel != null)
+            TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
+        ],
+      ),
+    );
+  }
+}
+
