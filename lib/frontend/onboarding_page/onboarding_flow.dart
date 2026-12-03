@@ -4,6 +4,8 @@ import '../../backend/onboarding/onboarding_storage.dart';
 import '../../backend/call_log/call_log_providers.dart';
 import 'widgets/onboarding_footer.dart';
 import '../nav_bar/nav_bar.dart';
+import 'steps/welcome_step.dart';
+import 'widgets/onboarding_scaffold.dart';
 
 // Every screen onboarding can show, in order
 enum OnboardingStep {
@@ -76,11 +78,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   // Placeholders for now
   Widget _buildStep(OnboardingStep step) => switch (step) {
-    OnboardingStep.welcome => _PlaceholderStep(
-      title: 'Welcome',
-      buttonLabel: 'Get Started',
-      onContinue: _next,
-    ),
+    OnboardingStep.welcome => WelcomeStep(onContinue: _next),
     OnboardingStep.tagNow => _PlaceholderStep(
       title: 'Sort your people into groups now?',
       buttonLabel: 'Tag now',
@@ -150,22 +148,14 @@ class _PlaceholderStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 32),
-          FilledButton(onPressed: onContinue, child: Text(buttonLabel)),
-          if (secondaryLabel != null)
-            TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
-        ],
-      ),
+    return OnboardingScaffold(
+      hero: const OnboardingIcon(Icons.construction_outlined),
+      title: title,
+      body: 'Placeholder',
+      primaryLabel: buttonLabel,
+      onPrimary: onContinue,
+      secondaryLabel: secondaryLabel,
+      onSecondary: onSecondary,
     );
   }
 }
