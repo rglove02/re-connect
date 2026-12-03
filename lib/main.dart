@@ -15,6 +15,8 @@ import 'frontend/contacts_page/widgets/log_interaction_sheet.dart';
 import 'models/interaction.dart';
 import 'frontend/nav_bar/nav_bar.dart';
 import 'frontend/theme/app_theme.dart';
+import 'backend/onboarding/onboarding_storage.dart';
+import 'frontend/onboarding_page/onboarding_flow.dart';
 
 
 final _navigatorKey = GlobalKey<NavigatorState>();
@@ -39,10 +41,15 @@ Future<void> main() async {
     }
   }
 
+  final showOnboarding =
+    !await _container.read(onboardingStorageProvider).isCompleted();
+  
+  debugPrint('showOnboarding: $showOnboarding');
+
   runApp(
     UncontrolledProviderScope(
       container: _container,
-      child: const MyApp(),
+      child: MyApp(showOnboarding: showOnboarding),
     )
   );
 
@@ -162,7 +169,9 @@ Future<void> _reachedOut(int contactId) async {
 
 // The main application widget that sets up the MaterialApp and provides the navigation bar as the home page.oject
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, required this.showOnboarding});
+
+  final bool showOnboarding;
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +182,7 @@ class MyApp extends StatelessWidget {
       builder: (context, child) => ReminderSync(
         onResumed: _onAppResumed,
         child: child ?? const SizedBox.shrink()),
-      home: const NavBar(),
+      home: showOnboarding ? const OnboardingFlow() : const NavBar(),
     );
   }
 }
