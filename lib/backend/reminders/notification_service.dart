@@ -187,6 +187,15 @@ class NotificationService {
     }
   }
 
+  // Cancels all pending scheduled notifications
+  Future<void> cancelAllPending() async {
+    if (!_initialized) {
+      return;
+    }
+
+    await _plugin.cancelAllPendingNotifications();
+  }
+
   /// Replaces the pending notifications with [plan]. Pending ones matching
   /// [keep] are left in place. Day-based reminders are scheduled inexactly
   /// unless [exact] is set. [refreshAt] is when to ask the user to open the
