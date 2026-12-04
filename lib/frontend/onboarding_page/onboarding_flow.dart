@@ -17,6 +17,7 @@ import 'steps/best_time_step.dart';
 import 'steps/notification_access_step.dart';
 import 'steps/call_history_step.dart';
 import 'steps/tag_now_step.dart';
+import 'steps/tag_people_step.dart';
 
 // Every screen onboarding can show, in order
 enum OnboardingStep {
@@ -115,6 +116,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     OnboardingStep.tagNow => TagNowStep(onAnswered: _chooseTagNow),
     OnboardingStep.bestTime => BestTimeStep(onDone: _next),
     OnboardingStep.notifications => NotificationAccessStep(onDone: _next),
+    OnboardingStep.tagPeople => TagPeopleStep(onDone: _next),
     _ => _PlaceholderStep(
       title: step.name,
       buttonLabel: 'Continue',
