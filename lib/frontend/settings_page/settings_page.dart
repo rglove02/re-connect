@@ -6,15 +6,19 @@ import 'policy_page.dart';
 import 'support_page.dart';
 import '../onboarding_page/debug_onboarding_tools.dart';
 
-class SettingsPage extends StatefulWidget {
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../backend/contacts_providers.dart';
+import '../../backend/clear_data_service.dart';
+
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
 // A stateful widget that represents the settings page of the app, providing options for notifications, privacy policy, terms of service, support, and account data deletion.
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends ConsumerState<SettingsPage> {
   void _openPolicy(String title, String body) {
     Navigator.push(
       context,
@@ -86,7 +90,7 @@ class _SettingsPageState extends State<SettingsPage> {
               color: Theme.of(context).colorScheme.error,
             ),
             title: Text(
-              'Delete Account Data',
+              'Clear App Data',
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
             trailing: const Icon(Icons.chevron_right),
@@ -101,14 +105,17 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // A private method that shows a confirmation dialog for deleting account data. If confirmed, it displays a snackbar indicating that the deletion request has been made.
+  // Shows a confirmation dialog before clearing all locally stored app data
   Future<void> _confirmDeleteAccountData() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Account Data?'),
+        title: const Text('Clear App Data?'),
         content: const Text(
-          'This will permanently delete your account data. '
+          'This will permanently delete all contacts, notes, '
+          'interaction history and custom relationships stored in RE:Connect '
+          'and reset saved settings. '
+          'Contacts stored on your phone will not be affected. '
           'This action cannot be undone.',
         ),
         actions: [
@@ -127,11 +134,27 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
 
-    if (confirmed == true) {
+    if (confirmed != true || !mounted) return;
+
+    String message;
+
+    try {
+     await ref.read(clearDataServiceProvider).clearAll();
+
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Account data deletion requested.')),
-      );
+
+      // Refreshes the saved relationship types
+      ref.invalidate(relationshipTypesProvider);
+
+      message = 'App data successfully cleared.';
+    } catch (_) {
+      message = 'Could not clear app data. Please try again.';
     }
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 }

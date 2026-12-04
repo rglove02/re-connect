@@ -29,6 +29,9 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
   late int _intervalMinutes;
   late bool _notificationsEnabled;
   
+  // NEW: Tracks if the user explicitly changed the frequency
+  bool _isFrequencyOverridden = false;
+
   bool _saving = false;
   bool _allowPop = false;
 
@@ -39,7 +42,9 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
         _phone.text != (c?.phoneNumber ?? '') ||
         _label.text != (c?.relationshipLabel ?? '') ||
         _intervalMinutes != (c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes) ||
-        _notificationsEnabled != (c?.notificationsEnabled ?? true);
+        _notificationsEnabled != (c?.notificationsEnabled ?? true) ||
+        // NEW: Also check if the override status changed
+        _isFrequencyOverridden != (c?.reminderIntervalOverrideMinutes != null);
   }
 
   ContactsRepository get _repo => ref.read(contactsRepositoryProvider);
@@ -57,6 +62,9 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     _intervalMinutes = c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes;
     _notificationsEnabled = c?.notificationsEnabled ?? true;
     
+    // NEW: Initialize override status based on existing contact data
+    _isFrequencyOverridden = c?.reminderIntervalOverrideMinutes != null;
+
     _name.addListener(_onFieldChanged);
     _phone.addListener(_onFieldChanged);
     _label.addListener(_onFieldChanged);
@@ -103,6 +111,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       Navigator.pop(context);
     }
   }
+  
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -115,6 +124,8 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       relationshipLabel: _label.text,
       notes: _notes.text,
       reminderIntervalMinutes: _intervalMinutes,
+      // NEW: Pass the override value if they explicitly chose one
+      reminderIntervalOverrideMinutes: _isFrequencyOverridden ? _intervalMinutes : null,
       notificationsEnabled: _notificationsEnabled
     );
 
@@ -199,6 +210,8 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       setState(() {
         _label.text = savedName;
         _intervalMinutes = types[savedName]! * ReminderInterval.minutesPerDay;
+        // NEW: Reset override when a new relationship is assigned
+        _isFrequencyOverridden = false;
       });
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not create relationship.')));
@@ -303,7 +316,11 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   setState(() {
                     _label.text = availableTags[value] ?? '';
                     final days = types[_label.text];
-                    if (days != null) _intervalMinutes = days * ReminderInterval.minutesPerDay;
+                    if (days != null) {
+                      _intervalMinutes = days * ReminderInterval.minutesPerDay;
+                      // NEW: Reset override when a relationship is selected
+                      _isFrequencyOverridden = false; 
+                    }
                   });
                 },
               ),
@@ -330,7 +347,11 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                     ChoiceChip(
                       label: Text(ReminderInterval.chipLabel(minutes)),
                       selected: _intervalMinutes == minutes,
-                      onSelected: _notificationsEnabled ? (_) => setState(() => _intervalMinutes = minutes) : null,
+                      // NEW: Set override to true when tapped
+                      onSelected: _notificationsEnabled ? (_) => setState(() {
+                        _intervalMinutes = minutes;
+                        _isFrequencyOverridden = true;
+                      }) : null,
                     ),
                 ],
               ),
@@ -344,7 +365,11 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   for (final minutes in _shortPresets) 
                     ChoiceChip(
                       label: Text('$minutes min'), selected: _intervalMinutes == minutes,
-                      onSelected: _notificationsEnabled ? (_) => setState(() => _intervalMinutes = minutes) : null,
+                      // NEW: Set override to true when tapped
+                      onSelected: _notificationsEnabled ? (_) => setState(() {
+                        _intervalMinutes = minutes;
+                        _isFrequencyOverridden = true;
+                      }) : null,
                     )
                 ],
               ),

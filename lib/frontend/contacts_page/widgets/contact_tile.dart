@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../backend/contacts_repository.dart';
+import 'contact_avatar.dart';
 
 // A widget that displays a contact in a list tile format, with optional interaction logging.
 class ContactTile extends StatelessWidget {
@@ -36,7 +37,10 @@ class ContactTile extends StatelessWidget {
 
     return ListTile(
       onTap: onTap,
-      leading: CircleAvatar(child: Text(_initials(contact.name))),
+      leading: ContactAvatar(
+        photoPath: contact.photoUri,
+        fallback: Text(_initials(contact.name)),
+      ),
       title: Text(contact.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: detail.isEmpty
           ? null

@@ -95,6 +95,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
         message = "Contacts permission was denied. Allow it in your phone's settings";
       } else {
         final importedIds = await _repo.importedNativeIds();
+        final thumbnails = await _repo.loadThumbnails();
         if (!mounted) return;
         final chosen = await Navigator.push<List<NativeContactRecord>>(
           context,
@@ -102,6 +103,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
             builder: (_) => ContactsImportPage(
               contacts: phoneContacts,
               alreadyImportedIds: importedIds,
+              thumbnails: thumbnails,
             ),
           ),
         );
@@ -420,7 +422,7 @@ class _NoResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -452,7 +454,7 @@ class _EmptyState extends StatelessWidget {
     @override
     Widget build(BuildContext context) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,

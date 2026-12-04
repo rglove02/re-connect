@@ -19,7 +19,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 're_connect'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   // Built-in relationships and their starting reminder frequencies, in days.
   static const defaultRelationshipDays = {
@@ -46,8 +46,26 @@ class AppDatabase extends _$AppDatabase {
   Future<void> createRelationshipType(String name, int days) =>
       customStatement('INSERT OR IGNORE INTO relationship_types VALUES (?, ?)', [name.trim(), days]);
 
-  Future<void> updateRelationshipFrequency(String name, int days) =>
-      customStatement('UPDATE relationship_types SET days = ? WHERE name = ? COLLATE NOCASE', [days, name]);
+  Future<void> updateRelationshipFrequency(String name, int days) async {
+    final minutes = days * 1440; // 24 * 60
+    
+    await transaction(() async {
+      // 1. Update the relationship type itself
+      await customStatement(
+        'UPDATE relationship_types SET days = ? WHERE name = ? COLLATE NOCASE', 
+        [days, name]
+      );
+      
+      // 2. Cascade the change to contacts that DON'T have an override
+      await (update(contacts)..where((c) => 
+            c.relationshipLabel.equals(name) & 
+            c.reminderIntervalOverrideMinutes.isNull()))
+          .write(ContactsCompanion(
+            reminderIntervalMinutes: Value(minutes),
+          ));
+    });
+  }
+
 
   // Deletes a custom relationship and removes it from assigned contacts
   Future<void> deleteRelationshipType(String name) async {
@@ -117,6 +135,23 @@ class AppDatabase extends _$AppDatabase {
 
     Future<void> deleteSetting(String key) => customStatement('DELETE FROM app_settings WHERE key = ?', [key]);
 
+    // Clears all locally stored app data and restores default relationships
+    Future<void> clearAllData() async {
+      await transaction(() async {
+        // Deletes all interaction history
+        await delete(interactions).go();
+
+        // Deletes all contacts, including notes and reminder settings
+        await delete(contacts).go();
+
+        // Removes custom relationships and restores default frequencies
+        await resetRelationshipTypes(deleteCustom: true);
+
+        // Clears saved app settings
+        await customStatement('DELETE FROM app_settings');
+      });
+    }
+
   @override // this is for how the database knows when to be created or when to persist between schema upgrades / new versions of the app
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
@@ -177,6 +212,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) {
         await m.addColumn(interactions, interactions.source);
         await _createAppSettings();
+      }
+
+      if (from < 7) {
+        // v7: allows contacts to explicitly override the relationship's frequency
+        await m.addColumn(contacts, contacts.reminderIntervalOverrideMinutes);
       }
     },
     beforeOpen: (details) async {

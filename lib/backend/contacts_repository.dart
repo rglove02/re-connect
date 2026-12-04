@@ -14,6 +14,7 @@ class ContactInput {
       this.relationshipLabel = '',
       this.notes = '',
       this.reminderIntervalMinutes = ReminderInterval.defaultMinutes,
+      this.reminderIntervalOverrideMinutes, 
       this.notificationsEnabled = true,
   });
 
@@ -22,6 +23,7 @@ class ContactInput {
   final String relationshipLabel;
   final String notes;
   final int reminderIntervalMinutes;
+  final int? reminderIntervalOverrideMinutes;
   final bool notificationsEnabled;
 }
 
@@ -43,6 +45,7 @@ class ContactsRepository {
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
         reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
+        reminderIntervalOverrideMinutes: Value(input.reminderIntervalOverrideMinutes),
         notificationsEnabled: Value(input.notificationsEnabled),
       )
     );
@@ -59,6 +62,7 @@ class ContactsRepository {
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
         reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
+        reminderIntervalOverrideMinutes: Value(input.reminderIntervalOverrideMinutes),
         notificationsEnabled: Value(input.notificationsEnabled)
       )
     );
@@ -71,7 +75,31 @@ class ContactsRepository {
   Future<List<NativeContactRecord>?> loadPhoneContacts() async {
     final granted = await _phone.requestPermission();
     if (!granted) return null;
+    await _backfillPhotos();
     return _phone.readContacts();
+  }
+
+  // Thumbnails for the import picker, keyed by native contact id.
+  Future<Map<String, Uint8List>> loadThumbnails() async {
+    try {
+      return await _phone.readThumbnails();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  // Fetches photos for contacts imported before photo support existed.
+  Future<void> _backfillPhotos() async {
+    final missing = await _db.contactsDao.importedWithoutPhoto();
+    for (final c in missing) {
+      final photo = await _phone.savePhotoFor(c.nativeContactId!);
+      if (photo != null) {
+        await _db.contactsDao.updateById(
+          c.id,
+          ContactsCompanion(photoUri: Value(photo)),
+        );
+      }
+    }
   }
 
   // Native ids of phone contacts that are already saved in the app.
@@ -79,7 +107,17 @@ class ContactsRepository {
 
   //importing: save only the contacts the user selected. Returns how many were saved.
   Future<int> importSelected(List<NativeContactRecord> chosen) async {
-    await _db.contactsDao.upsertManyFromNative(chosen);
+    final withPhotos = <NativeContactRecord>[];
+    for (final c in chosen) {
+      final photo = await _phone.savePhotoFor(c.nativeContactId);
+      withPhotos.add((
+        nativeContactId: c.nativeContactId,
+        name: c.name,
+        phoneNumber: c.phoneNumber,
+        photoUri: photo,
+      ));
+    }
+    await _db.contactsDao.upsertManyFromNative(withPhotos);
     return chosen.length;
   }
 

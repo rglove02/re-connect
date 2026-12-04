@@ -4,11 +4,15 @@ import '../../models/contact.dart';
 import '../../models/reminder.dart';
 import 'home_contacts.dart';
 import 'contact_map.dart';
-import 'mock_reminders.dart';
+import 'home_reminders.dart';
 import 'upcoming_list.dart';
+import '../../backend/call_log/call_launcher.dart';
+import '../../backend/contacts_providers.dart';
 import 'home_header.dart';
 import 'mock_tags.dart';
 import '../contacts_page/contacts_details_page.dart';
+
+enum _ReminderAction { profile, call }
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -28,18 +32,58 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  void _onReminderTapped(Reminder reminder) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(content: Text('Open reminder for ${reminder.contactName}')),
+  // Asks whether to open the profile or call right away.
+  Future<void> _onReminderTapped(Reminder reminder) async {
+    final contactId = int.parse(reminder.contactId);
+    final contacts = ref.read(contactsProvider).asData?.value ?? const [];
+    final phone = contacts
+        .where((c) => c.id == contactId)
+        .map((c) => c.phoneNumber?.trim() ?? '')
+        .firstWhere((_) => true, orElse: () => '');
+
+    final choice = await showDialog<_ReminderAction>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Reach out to ${reminder.contactName}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, _ReminderAction.profile),
+            child: const Text('Go to profile'),
+          ),
+          if (phone.isNotEmpty)
+            FilledButton.icon(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, _ReminderAction.call),
+              icon: const Icon(Icons.call),
+              label: const Text('Call now'),
+            ),
+        ],
+      ),
     );
+    if (!mounted || choice == null) return;
+
+    switch (choice) {
+      case _ReminderAction.profile:
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ContactDetailPage(contactId: contactId),
+          ),
+        );
+      case _ReminderAction.call:
+        await callContact(context, ref, contactId: contactId, number: phone);
+    }
   }
 
   // Builds the widget tree for the HomePage, including a header, a contact map, and an upcoming reminders list.
   @override
   Widget build(BuildContext context) {
     final contactsAsync = ref.watch(homeContactsProvider);
+    final reminders = ref.watch(homeRemindersProvider).asData?.value ?? const <Reminder>[];
 
     return Scaffold(
       appBar: const HomeHeader(),
@@ -69,7 +113,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             SizedBox(
               height: 240,
               child: UpcomingList(
-                reminders: mockReminders,
+                reminders: reminders,
                 onReminderTapped: _onReminderTapped,
               ),
             ),

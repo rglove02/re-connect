@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import '../../backend/contacts_repository.dart';
+import 'widgets/contact_avatar.dart';
 
 // Screen that lists the phone's contacts so the user can choose which ones to import.
 //
@@ -8,10 +11,13 @@ class ContactsImportPage extends StatefulWidget {
     super.key,
     required this.contacts,
     required this.alreadyImportedIds,
+    this.thumbnails = const {},
   });
 
   final List<NativeContactRecord> contacts;
   final Set<String> alreadyImportedIds;
+  // Photo thumbnails keyed by native contact id
+  final Map<String, Uint8List> thumbnails;
 
   @override
   State<ContactsImportPage> createState() => _ContactsImportPageState();
@@ -154,7 +160,10 @@ class _ContactsImportPageState extends State<ContactsImportPage> {
                       return CheckboxListTile(
                         key: ValueKey(c.nativeContactId),
                         controlAffinity: ListTileControlAffinity.leading,
-                        secondary: CircleAvatar(child: Text(_initials(c.name))),
+                        secondary: ContactAvatar(
+                          photoBytes: widget.thumbnails[c.nativeContactId],
+                          fallback: Text(_initials(c.name)),
+                        ),
                         title: Text(c.name),
                         subtitle: Text(
                           imported
