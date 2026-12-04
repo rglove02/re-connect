@@ -4,6 +4,7 @@ import 'debug_notification_tools.dart';
 import 'auto_log_page.dart';
 import 'policy_page.dart';
 import 'support_page.dart';
+import '../onboarding_page/debug_onboarding_tools.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../backend/contacts_providers.dart';
@@ -98,6 +99,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           const Divider(height: 1),
           // TEMP: notification debug buttons, remove when done
           const DebugNotificationTools(),
+          const DebugOnboardingTools(),
         ],
       ),
     );

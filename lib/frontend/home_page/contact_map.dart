@@ -173,7 +173,10 @@ class _ContactMapState extends State<ContactMap> with TickerProviderStateMixin {
               contact: contact,
               size: ContactMap.bubbleSize,
               onTap: () => widget.onContactTapped?.call(contact),
-              outlineColor: widget.tagColors[contact.tag?.toLowerCase()],
+              outlineColor: contact.tag == null
+                  ? null
+                  : widget.tagColors[contact.tag!.toLowerCase()] ??
+                        Theme.of(context).colorScheme.outline,
             ),
         };
 
@@ -217,16 +220,16 @@ class _ContactMapState extends State<ContactMap> with TickerProviderStateMixin {
                 builder: (context, matrix, _) => AnimatedSwitcher(
                   duration: const Duration(milliseconds: 200),
                   transitionBuilder: (child, animation) =>
-                    ScaleTransition(scale: animation, child: child),
+                      ScaleTransition(scale: animation, child: child),
                   child: _isOffCentre(matrix)
-                    ? FloatingActionButton.small(
-                      key: const ValueKey('recentre'),
-                      heroTag: null,
-                      tooltip: 'Re-centre map',
-                      onPressed: _animateToCentre,
-                      child: const Icon(Icons.center_focus_strong_outlined),
-                    )
-                    : const SizedBox.shrink(),
+                      ? FloatingActionButton.small(
+                          key: const ValueKey('recentre'),
+                          heroTag: null,
+                          tooltip: 'Re-centre map',
+                          onPressed: _animateToCentre,
+                          child: const Icon(Icons.center_focus_strong_outlined),
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
             ),
