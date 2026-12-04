@@ -1,9 +1,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:re_connect/backend/call_log/call_log_providers.dart';
+import 'package:re_connect/backend/call_log/call_launcher.dart';
 import 'package:re_connect/models/reminder_interval.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
@@ -22,31 +21,6 @@ class ContactDetailPage extends ConsumerWidget {
   });
 
   final int contactId;
-
-  // Opens the phone's dialer pre-filled with [number]. The user presses call themselves.
-  Future<void> _callContact(BuildContext context, WidgetRef ref, String number) async {
-    final messenger = ScaffoldMessenger.of(context);
-    // Keep a leading + and the digits; drop spaces, dashes and brackets.
-    final cleaned = number.replaceAll(RegExp(r'[^\d+]'), '');
-
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        Uri(scheme: 'tel', path: cleaned),
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {
-      opened = false;
-    }
-
-    if (!opened) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text("Couldn't open the phone app.")),
-      );
-      return;
-    }
-    await ref.read(pendingCallTrackerProvider).remember(contactId);
-  }
 
   static int _daysBetween(DateTime from, DateTime to) => DateUtils.dateOnly(
     to,
@@ -177,7 +151,12 @@ class ContactDetailPage extends ConsumerWidget {
           ? null
           : FloatingActionButton(
               tooltip: 'Call',
-              onPressed: () => _callContact(context, ref, callNumber!),
+              onPressed: () => callContact(
+                context,
+                ref,
+                contactId: contactId,
+                number: callNumber!,
+              ),
               child: const Icon(Icons.call),
             ),
       body: contactsAsync.when(
