@@ -18,6 +18,7 @@ import 'steps/call_history_step.dart';
 import 'steps/tag_now_step.dart';
 import 'steps/tag_people_step.dart';
 import 'steps/frequency_step.dart';
+import 'steps/map_intro_step.dart';
 
 // Every screen onboarding can show, in order
 enum OnboardingStep {
@@ -30,6 +31,7 @@ enum OnboardingStep {
   frequency,
   bestTime,
   notifications,
+  mapIntro,
 }
 
 // First-launch walkthrough
@@ -62,6 +64,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     ],
     OnboardingStep.bestTime,
     OnboardingStep.notifications,
+    OnboardingStep.mapIntro,
   ];
 
   void _next() {
@@ -117,6 +120,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     OnboardingStep.bestTime => BestTimeStep(onDone: _next),
     OnboardingStep.notifications => NotificationAccessStep(onDone: _next),
     OnboardingStep.frequency => FrequencyStep(onDone: _next),
+    OnboardingStep.mapIntro => MapIntroStep(onDone: _next),
   };
 
   @override
