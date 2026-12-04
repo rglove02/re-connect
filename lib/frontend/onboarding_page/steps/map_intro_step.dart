@@ -18,8 +18,9 @@ class MapIntroStep extends StatelessWidget {
       onPrimary: onDone,
       child: const OnboardingPoints([
         (Icons.adjust, 'Closer to the middle means you talk more often.'),
-        (Icons.notifications_active_outlined,
-        'A red dot means it\'s time to reach out.',
+        (
+          Icons.notifications_active_outlined,
+          'A red dot means it\'s time to reach out.',
         ),
         (Icons.palette_outlined, 'The outline colour shows their tag.'),
         (Icons.touch_app_outlined, 'Tap someone to see their details.'),

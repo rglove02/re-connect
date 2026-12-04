@@ -54,7 +54,7 @@ class _ContactAccessStepState extends ConsumerState<ContactAccessStep> {
           'You choose each person. Nothing is added without you.',
         ),
         (Icons.lock_outline, 'Everything stays on this device.'),
-        (Icons.edit_outlined, 'Add or remove people anytime'),
+        (Icons.edit_outlined, 'Add or remove people anytime.'),
       ]),
     );
   }

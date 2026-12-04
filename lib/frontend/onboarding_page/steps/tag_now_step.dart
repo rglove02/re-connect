@@ -49,8 +49,7 @@ class TagNowStep extends ConsumerWidget {
               label: Text(tag),
               backgroundColor: colors.surfaceContainerLowest,
               side: BorderSide(
-                color:
-                    mockTagColors[tag.toLowerCase()] ?? colors.outlineVariant,
+                color: mockTagColors[tag.toLowerCase()] ?? colors.outline,
                 width: 2,
               ),
             ),

@@ -163,9 +163,7 @@ class _TagPeopleStepState extends ConsumerState<TagPeopleStep> {
                       label: Text('$t · ${_countIn(t)}'),
                       selected: t == tag,
                       side: BorderSide(
-                        color:
-                            mockTagColors[t.toLowerCase()] ??
-                            colors.outline,
+                        color: mockTagColors[t.toLowerCase()] ?? colors.outline,
                         width: 2,
                       ),
                       onSelected: (_) => setState(() => _currentTag = t),
