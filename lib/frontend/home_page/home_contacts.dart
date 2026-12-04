@@ -21,6 +21,7 @@ Contact contactFromEntity(
       tag: label.isEmpty ? null : label,
       recentCount: recentCounts[entity.id] ?? 0,
       lastContactedAt: last,
+      photoPath: entity.photoUri,
       isOverdue: entity.notificationsEnabled &&
         isOverdue(
           lastContactedAt: last,

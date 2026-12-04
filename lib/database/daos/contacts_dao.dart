@@ -30,6 +30,11 @@ class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin 
   Future<int> deleteContact(int id) =>
     (delete(contacts)..where((c) => c.id.equals(id))).go();
 
+  // Phone-imported contacts that don't have a saved photo yet
+  Future<List<ContactEntity>> importedWithoutPhoto() =>
+    (select(contacts)
+      ..where((c) => c.nativeContactId.isNotNull() & c.photoUri.isNull())).get();
+
   // Returns the native (phone) ids of every contact already saved from the phone
   Future<Set<String>> importedNativeIds() async {
     final rows = await (select(contacts)..where((c) => c.nativeContactId.isNotNull())).get();

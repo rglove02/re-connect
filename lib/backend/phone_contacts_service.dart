@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 // A record representing a contact from the phone's native contact list
@@ -40,6 +44,44 @@ class PhoneContactsService {
       ));
     }
     return records;
+  }
+
+  // Small thumbnails for the import picker, keyed by native contact id.
+  Future<Map<String, Uint8List>> readThumbnails() async {
+    final all = await FlutterContacts.getContacts(
+      withProperties: false,
+      withThumbnail: true,
+      withPhoto: false,
+    );
+    return {
+      for (final c in all)
+        if (c.thumbnail != null && c.thumbnail!.isNotEmpty) c.id: c.thumbnail!,
+    };
+  }
+
+  // Reads the contact's photo from the phone and saves it as a file in the app's
+  // documents directory. Returns the file path, or null if the contact has no photo.
+  Future<String?> savePhotoFor(String nativeContactId) async {
+    try {
+      final full = await FlutterContacts.getContact(
+        nativeContactId,
+        withProperties: false,
+        withPhoto: true,
+      );
+      final bytes = full?.photo;
+      if (bytes == null || bytes.isEmpty) return null;
+
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = Directory('${docs.path}/contact_photos');
+      await dir.create(recursive: true);
+      final safeId = nativeContactId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final file = File('${dir.path}/$safeId.jpg');
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } catch (_) {
+      // A photo failure should never block importing the contact itself.
+      return null;
+    }
   }
 
   Future<bool> hasPermission() => Permission.contacts.isGranted;
