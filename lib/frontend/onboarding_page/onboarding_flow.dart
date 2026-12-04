@@ -6,7 +6,6 @@ import '../../backend/call_log/call_log_providers.dart';
 import 'widgets/onboarding_footer.dart';
 import '../nav_bar/nav_bar.dart';
 import 'steps/welcome_step.dart';
-import 'widgets/onboarding_scaffold.dart';
 import 'steps/contact_access.dart';
 import 'steps/contact_list_step.dart';
 
@@ -18,6 +17,7 @@ import 'steps/notification_access_step.dart';
 import 'steps/call_history_step.dart';
 import 'steps/tag_now_step.dart';
 import 'steps/tag_people_step.dart';
+import 'steps/frequency_step.dart';
 
 // Every screen onboarding can show, in order
 enum OnboardingStep {
@@ -114,14 +114,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     OnboardingStep.contactList => ContactListStep(onDone: _onContactsChosen),
     OnboardingStep.callHistory => CallHistoryStep(onDone: _next),
     OnboardingStep.tagNow => TagNowStep(onAnswered: _chooseTagNow),
+    OnboardingStep.tagPeople => TagPeopleStep(onDone: _next),
     OnboardingStep.bestTime => BestTimeStep(onDone: _next),
     OnboardingStep.notifications => NotificationAccessStep(onDone: _next),
-    OnboardingStep.tagPeople => TagPeopleStep(onDone: _next),
-    _ => _PlaceholderStep(
-      title: step.name,
-      buttonLabel: 'Continue',
-      onContinue: _next,
-    ),
+    OnboardingStep.frequency => FrequencyStep(onDone: _next),
   };
 
   @override
@@ -157,36 +153,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ),
         ),
       ),
-    );
-  }
-}
-
-// Temporary stand-in until each real screen is built
-class _PlaceholderStep extends StatelessWidget {
-  const _PlaceholderStep({
-    required this.title,
-    required this.buttonLabel,
-    required this.onContinue,
-    this.secondaryLabel,
-    this.onSecondary,
-  });
-
-  final String title;
-  final String buttonLabel;
-  final VoidCallback onContinue;
-  final String? secondaryLabel;
-  final VoidCallback? onSecondary;
-
-  @override
-  Widget build(BuildContext context) {
-    return OnboardingScaffold(
-      hero: const OnboardingIcon(Icons.construction_outlined),
-      title: title,
-      body: 'Placeholder',
-      primaryLabel: buttonLabel,
-      onPrimary: onContinue,
-      secondaryLabel: secondaryLabel,
-      onSecondary: onSecondary,
     );
   }
 }
