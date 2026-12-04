@@ -11,6 +11,9 @@ class Contact {
   final DateTime? lastContactedAt;
   final bool isOverdue;
 
+  // Path to the imported profile photo file, if any
+  final String? photoPath;
+
   const Contact({
     required this.id,
     required this.name,
@@ -18,6 +21,7 @@ class Contact {
     this.recentCount = 0,
     this.lastContactedAt,
     this.isOverdue = false,
+    this.photoPath,
   });
 
   // "Ethan Honner => "EH"
