@@ -165,7 +165,7 @@ class _TagPeopleStepState extends ConsumerState<TagPeopleStep> {
                       side: BorderSide(
                         color:
                             mockTagColors[t.toLowerCase()] ??
-                            colors.outlineVariant,
+                            colors.outline,
                         width: 2,
                       ),
                       onSelected: (_) => setState(() => _currentTag = t),

@@ -173,7 +173,10 @@ class _ContactMapState extends State<ContactMap> with TickerProviderStateMixin {
               contact: contact,
               size: ContactMap.bubbleSize,
               onTap: () => widget.onContactTapped?.call(contact),
-              outlineColor: widget.tagColors[contact.tag?.toLowerCase()],
+              outlineColor: contact.tag == null
+                ? null
+                : widget.tagColors[contact.tag!.toLowerCase()] ??
+                  Theme.of(context).colorScheme.outline,
             ),
         };
 
