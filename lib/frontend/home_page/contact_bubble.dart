@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../models/contact.dart';
@@ -29,6 +31,27 @@ class ContactBubble extends StatelessWidget {
       if (contact.isOverdue) 'overdue',
     ].join(', ');
 
+    final photoPath = contact.photoPath;
+
+    // Initials (or a person icon) shown when there is no photo
+    final fallback = Padding(
+      padding: EdgeInsets.all(size * 0.2),
+      child: FittedBox(
+        child: initials.isEmpty
+            ? Icon(
+                Icons.person_outline,
+                color: colors.onSecondaryContainer,
+              )
+            : Text(
+                initials,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.onSecondaryContainer,
+                ),
+              ),
+      ),
+    );
+
     // Overdue dot
     final dotSize = size * 0.25;
     final dotCentre = size * (0.5 + 0.5 * 0.7071);
@@ -53,23 +76,14 @@ class ContactBubble extends StatelessWidget {
               child: SizedBox(
                 width: size,
                 height: size,
-                child: Padding(
-                  padding: EdgeInsets.all(size * 0.2),
-                  child: FittedBox(
-                    child: initials.isEmpty
-                        ? Icon(
-                            Icons.person_outline,
-                            color: colors.onSecondaryContainer,
-                          )
-                        : Text(
-                            initials,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: colors.onSecondaryContainer,
-                            ),
-                          ),
-                  ),
-                ),
+                child: photoPath != null
+                    ? Image.file(
+                        File(photoPath),
+                        fit: BoxFit.cover,
+                        cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+                        errorBuilder: (_, _, _) => fallback,
+                      )
+                    : fallback,
               ),
             ),
           ),

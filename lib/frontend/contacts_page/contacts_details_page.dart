@@ -10,6 +10,7 @@ import '../../backend/contacts_repository.dart';
 import '../../backend/interactions_providers.dart';
 import 'contacts_form_page.dart';
 import 'contacts_notes_page.dart';
+import 'widgets/contact_avatar.dart';
 import 'widgets/interaction_history.dart';
 import 'widgets/log_interaction_sheet.dart';
 import '../../backend/reminders/due_date.dart';
@@ -213,9 +214,12 @@ class ContactDetailPage extends ConsumerWidget {
               20 + MediaQuery.viewPaddingOf(context).bottom + 72,
             ),
             children: [
-              const CircleAvatar(
-                radius: 48,
-                child: Icon(Icons.person_outline, size: 52),
+              Center(
+                child: ContactAvatar(
+                  radius: 48,
+                  photoPath: currentContact.photoUri,
+                  fallback: const Icon(Icons.person_outline, size: 52),
+                ),
               ),
 
               const SizedBox(height: 12),
