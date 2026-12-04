@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../backend/contacts_providers.dart';
 import '../../home_page/mock_tags.dart';
 import '../widgets/new_tag_dialog.dart';
@@ -29,7 +30,7 @@ class TagNowStep extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final tags =
-      ref.watch(relationshipTypesProvider).asData?.value.keys.toList() ?? [];
+        ref.watch(relationshipTypesProvider).asData?.value.keys.toList() ?? [];
 
     return OnboardingScaffold(
       hero: const OnboardingIcon(Icons.label_outline),
@@ -48,7 +49,8 @@ class TagNowStep extends ConsumerWidget {
               label: Text(tag),
               backgroundColor: colors.surfaceContainerLowest,
               side: BorderSide(
-                color: mockTagColors[tag.toLowerCase()] ?? colors.outlineVariant,
+                color:
+                    mockTagColors[tag.toLowerCase()] ?? colors.outlineVariant,
                 width: 2,
               ),
             ),

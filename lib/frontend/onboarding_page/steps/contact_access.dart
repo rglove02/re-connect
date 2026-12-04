@@ -49,11 +49,13 @@ class _ContactAccessStepState extends ConsumerState<ContactAccessStep> {
       secondaryLabel: 'Not now',
       onSecondary: _asking ? null : () => widget.onAnswered(false),
       child: const OnboardingPoints([
-        (Icons.checklist_outlined, 'You choose each person. Nothing is added without you.'),
+        (
+          Icons.checklist_outlined,
+          'You choose each person. Nothing is added without you.',
+        ),
         (Icons.lock_outline, 'Everything stays on this device.'),
         (Icons.edit_outlined, 'Add or remove people anytime'),
       ]),
     );
   }
 }
-

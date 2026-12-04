@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Remembers on the devide whether the user has finished onboarding
+// Remembers on the device whether the user has finished onboarding
 class OnboardingStorage {
   const OnboardingStorage();
 

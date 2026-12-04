@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../../../backend/contacts_providers.dart';
 import '../../../backend/contacts_repository.dart';
 import '../../../models/reminder_interval.dart';
@@ -30,19 +31,21 @@ class _TagPeopleStepState extends ConsumerState<TagPeopleStep> {
   }
 
   Future<void> _load() async {
-    final contacts =
-      await ref.read(contactsRepositoryProvider).watchContacts().first;
-      final tagDays = await ref.read(relationshipTypesProvider.future);
-      if (!mounted) return;
-      setState(() {
-        _tagDays = tagDays;
-        _currentTag = tagDays.isEmpty ? null : tagDays.keys.first;
-        _contacts = [...contacts]
-          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-        for (final contact in contacts) {
-          _tagOf[contact.id] = _matchTag(contact.relationshipLabel);
-        }
-      });
+    final contacts = await ref
+        .read(contactsRepositoryProvider)
+        .watchContacts()
+        .first;
+    final tagDays = await ref.read(relationshipTypesProvider.future);
+    if (!mounted) return;
+    setState(() {
+      _tagDays = tagDays;
+      _currentTag = tagDays.isEmpty ? null : tagDays.keys.first;
+      _contacts = [...contacts]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      for (final contact in contacts) {
+        _tagOf[contact.id] = _matchTag(contact.relationshipLabel);
+      }
+    });
   }
 
   String _matchTag(String label) {
@@ -85,27 +88,29 @@ class _TagPeopleStepState extends ConsumerState<TagPeopleStep> {
                 ? contact.reminderIntervalMinutes
                 : days * ReminderInterval.minutesPerDay,
             notificationsEnabled: contact.notificationsEnabled,
-          )
+          ),
         );
       }
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't save the tags. Please try again.")),
+        const SnackBar(
+          content: Text("Couldn't save the tags. Please try again."),
+        ),
       );
-    return;
+      return;
+    }
+    if (!mounted) return;
+    widget.onDone();
   }
-  if (!mounted) return;
-  widget.onDone();
-}
 
   static String _initials(String name) => name
-    .trim()
-    .split(RegExp(r'\s+'))
-    .take(2)
-    .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
-    .join();
+      .trim()
+      .split(RegExp(r'\s+'))
+      .take(2)
+      .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
+      .join();
 
   @override
   Widget build(BuildContext context) {
@@ -158,8 +163,9 @@ class _TagPeopleStepState extends ConsumerState<TagPeopleStep> {
                       label: Text('$t · ${_countIn(t)}'),
                       selected: t == tag,
                       side: BorderSide(
-                        color: mockTagColors[t.toLowerCase()] ??
-                          colors.outlineVariant,
+                        color:
+                            mockTagColors[t.toLowerCase()] ??
+                            colors.outlineVariant,
                         width: 2,
                       ),
                       onSelected: (_) => setState(() => _currentTag = t),
@@ -201,12 +207,14 @@ class _TagPeopleStepState extends ConsumerState<TagPeopleStep> {
                     liveRegion: true,
                     child: Text(
                       '$_taggedCount of ${contacts.length} tagged',
-                      style: theme.textTheme.bodyLarge,                    
-                      )
+                      style: theme.textTheme.bodyLarge,
+                    ),
                   ),
                 ),
                 FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size(140, 52)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(140, 52),
+                  ),
                   onPressed: _saving ? null : _continue,
                   child: const Text('Continue'),
                 ),

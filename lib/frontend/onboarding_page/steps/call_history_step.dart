@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../backend/call_log/call_log_background.dart';
 import '../../../backend/call_log/call_log_providers.dart';
 import '../widgets/onboarding_points.dart';
@@ -46,7 +47,10 @@ class _CallHistoryStepState extends ConsumerState<CallHistoryStep> {
       onSecondary: _asking ? null : widget.onDone,
       child: const OnboardingPoints([
         (Icons.update, 'Starts from now. Past calls are not imported.'),
-        (Icons.lock_outline, 'Only who you called and when is saved, never the number or call details.'),
+        (
+          Icons.lock_outline,
+          'Only who you called and when is saved, never the number or call details.',
+        ),
         (Icons.toggle_on_outlined, 'Turn it off anytime in Settings.'),
       ]),
     );

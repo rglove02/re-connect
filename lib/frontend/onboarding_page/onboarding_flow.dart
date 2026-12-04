@@ -105,7 +105,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     ).pushReplacement(MaterialPageRoute<void>(builder: (_) => const NavBar()));
   }
 
-  // Placeholders for now
   Widget _buildStep(OnboardingStep step) => switch (step) {
     OnboardingStep.welcome => WelcomeStep(onContinue: _next),
     OnboardingStep.contactAccess => ContactAccessStep(

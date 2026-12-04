@@ -46,8 +46,6 @@ Future<void> main() async {
       .read(onboardingStorageProvider)
       .isCompleted();
 
-  debugPrint('showOnboarding: $showOnboarding');
-
   runApp(
     UncontrolledProviderScope(
       container: _container,

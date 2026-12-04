@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../backend/contacts_providers.dart';
 import '../../../backend/contacts_repository.dart';
 import '../../../models/reminder_interval.dart';
@@ -31,8 +32,10 @@ class _FrequencyStepState extends ConsumerState<FrequencyStep> {
 
   Future<void> _load() async {
     final tagDays = await ref.read(relationshipTypesProvider.future);
-    final contacts =
-      await ref.read(contactsRepositoryProvider).watchContacts().first;
+    final contacts = await ref
+        .read(contactsRepositoryProvider)
+        .watchContacts()
+        .first;
     if (!mounted) return;
     setState(() {
       _savedDays = tagDays;
@@ -40,11 +43,13 @@ class _FrequencyStepState extends ConsumerState<FrequencyStep> {
       _contacts = contacts;
     });
   }
-  
+
   List<ContactEntity> _peopleIn(String tag) => _contacts
-    .where((c) => c.relationshipLabel.trim().toLowerCase() == tag.toLowerCase())
-    .toList();
-  
+      .where(
+        (c) => c.relationshipLabel.trim().toLowerCase() == tag.toLowerCase(),
+      )
+      .toList();
+
   static String _label(int days) => switch (days) {
     7 => 'Weekly',
     14 => 'Every 2 weeks',
@@ -102,36 +107,36 @@ class _FrequencyStepState extends ConsumerState<FrequencyStep> {
             TextSpan(
               children: [
                 TextSpan(
-                text: tag,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  text: tag,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              if (count > 0)
-              TextSpan(
-                text: '  ·  $count ${count == 1 ? 'person' : 'people'}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-        ],
-      ),
-      ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final days in options)
-            ChoiceChip(
-              label: Text(_label(days)),
-              selected: chosen == days,
-              onSelected: (_) => setState(() => _days[tag] = days),
+                if (count > 0)
+                  TextSpan(
+                    text: '  ·  $count ${count == 1 ? 'person' : 'people'}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final days in options)
+                ChoiceChip(
+                  label: Text(_label(days)),
+                  selected: chosen == days,
+                  onSelected: (_) => setState(() => _days[tag] = days),
+                ),
+            ],
+          ),
         ],
       ),
-    ],
-    ),
     );
   }
 
@@ -143,9 +148,11 @@ class _FrequencyStepState extends ConsumerState<FrequencyStep> {
     final tags = saved == null ? <String>[] : saved.keys.toList()
       ..sort((a, b) {
         final byCount = _peopleIn(b).length.compareTo(_peopleIn(a).length);
-        return byCount != 0 ? byCount : a.toLowerCase().compareTo(b.toLowerCase());
+        return byCount != 0
+            ? byCount
+            : a.toLowerCase().compareTo(b.toLowerCase());
       });
-    
+
     return OnboardingScaffold(
       hero: const OnboardingIcon(Icons.event_repeat_outlined),
       title: 'How often do you want to reach out?',
@@ -155,11 +162,11 @@ class _FrequencyStepState extends ConsumerState<FrequencyStep> {
       secondaryLabel: 'Skip and use the defaults',
       onSecondary: _saving ? null : widget.onDone,
       child: saved == null
-        ? const Center(child: CircularProgressIndicator())
-        : Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [for (final tag in tags) _tagRow(tag, theme)],
-        ),
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [for (final tag in tags) _tagRow(tag, theme)],
+            ),
     );
   }
 }

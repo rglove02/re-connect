@@ -22,14 +22,14 @@ class WelcomeStep extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           SvgPicture.asset(
-            'assets/images/wodmart.svg',
+            'assets/images/wordmark.svg',
             height: 30,
             semanticsLabel: 'Re:Connect',
           ),
         ],
       ),
       title: 'Never lose touch.',
-      body: 'Genter reminders to reach out, so no one slips away.',
+      body: 'Gentle reminders to reach out, so no one slips away.',
       primaryLabel: 'Get Started',
       onPrimary: onContinue,
     );

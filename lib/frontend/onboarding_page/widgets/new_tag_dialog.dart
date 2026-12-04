@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 Future<String?> showNewTagDialog(
   BuildContext context, {
-    required Set<String> existing,
-  }) {
-    return showDialog<String>(
-      context: context,
-      builder: (context) => _NewTagDialog(existing: existing),
-    );
+  required Set<String> existing,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (context) => _NewTagDialog(existing: existing),
+  );
 }
 
 class _NewTagDialog extends StatefulWidget {
@@ -23,9 +23,9 @@ class _NewTagDialogState extends State<_NewTagDialog> {
   String _name = '';
 
   String? get _error => widget.existing.contains(_name.toLowerCase())
-    ? 'You already have this tag'
-    : null;
-  
+      ? 'You already have this tag'
+      : null;
+
   bool get _canAdd => _name.isNotEmpty && _error == null;
 
   void _add() => Navigator.pop(context, _name);
@@ -53,10 +53,7 @@ class _NewTagDialogState extends State<_NewTagDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        TextButton(
-          onPressed: _canAdd ? _add : null,
-          child: const Text('Add'),
-        ),
+        TextButton(onPressed: _canAdd ? _add : null, child: const Text('Add')),
       ],
     );
   }
