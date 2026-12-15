@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:re_connect/models/reminder_interval.dart';
+import 'package:re_connect/models/birthday.dart';
 import '../database/app_database.dart';
 import 'phone_contacts_service.dart';
 
@@ -11,6 +12,7 @@ class ContactInput {
   const ContactInput({
       required this.name,
       this.phoneNumber,
+      this.birthday = const Value.absent(),
       this.relationshipLabel = '',
       this.notes = '',
       this.reminderIntervalMinutes = ReminderInterval.defaultMinutes,
@@ -20,6 +22,7 @@ class ContactInput {
 
   final String name;
   final String? phoneNumber;
+  final Value<String?> birthday;
   final String relationshipLabel;
   final String notes;
   final int reminderIntervalMinutes;
@@ -42,6 +45,7 @@ class ContactsRepository {
       ContactsCompanion.insert(
         name: name,
         phoneNumber: Value(_nullIfBlank(input.phoneNumber)),
+        birthday: _validateBirthday(input.birthday),
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
         reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
@@ -59,6 +63,7 @@ class ContactsRepository {
       ContactsCompanion(
         name: Value(name),
         phoneNumber: Value(_nullIfBlank(input.phoneNumber)),
+        birthday: _validateBirthday(input.birthday),
         relationshipLabel: Value(input.relationshipLabel.trim()),
         notes: Value(input.notes.trim()),
         reminderIntervalMinutes: Value(input.reminderIntervalMinutes),
@@ -119,6 +124,21 @@ class ContactsRepository {
     }
     await _db.contactsDao.upsertManyFromNative(withPhotos);
     return chosen.length;
+  }
+
+  // Validate birthdays before saving them to the database
+  Value<String?> _validateBirthday(Value<String?> birthday) {
+    if (!birthday.present) {
+      return birthday;
+    }
+
+    final value = birthday.value;
+
+    if (value != null && !Birthday.isValid(value)) {
+      throw ArgumentError('Birthday must be a valid MM-DD or YYYY-MM-DD value');
+    }
+
+    return birthday;
   }
 
   // Helper method to ensure the contact name is not empty

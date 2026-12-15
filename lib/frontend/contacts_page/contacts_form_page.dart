@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:re_connect/models/reminder_interval.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:re_connect/models/birthday.dart';
 import '../../backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
 import '../../backend/reminders/reminder_providers.dart';
@@ -24,6 +26,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
 
   late final TextEditingController _name;
   late final TextEditingController _phone;
+  String? _birthday;
   late final TextEditingController _label;
   late final TextEditingController _notes;
   late int _intervalMinutes;
@@ -40,6 +43,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
 
     return _name.text != (c?.name ?? '') ||
         _phone.text != (c?.phoneNumber ?? '') ||
+        _birthday != c?.birthday ||
         _label.text != (c?.relationshipLabel ?? '') ||
         _intervalMinutes != (c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes) ||
         _notificationsEnabled != (c?.notificationsEnabled ?? true) ||
@@ -57,6 +61,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     final c = widget.existing;
     _name = TextEditingController(text: c?.name ?? '');
     _phone = TextEditingController(text: c?.phoneNumber ?? '');
+    _birthday = c?.birthday;
     _label = TextEditingController(text: c?.relationshipLabel ?? '');
     _notes = TextEditingController(text: c?.notes ?? '');
     _intervalMinutes = c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes;
@@ -111,6 +116,190 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
       Navigator.pop(context);
     }
   }
+
+  // Opens a birthday picker with an optional birth year.
+  Future<void> _pickBirthday() async {
+    int? selectedMonth;
+    int? selectedDay;
+    String yearText = '';
+
+    // Preselect the existing birthday when editing.
+    final existing = _birthday;
+
+    if (existing != null && Birthday.isValid(existing)) {
+      selectedMonth = Birthday.month(existing);
+      selectedDay = Birthday.day(existing);
+      yearText = Birthday.year(existing)?.toString() ?? '';
+    }
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final daysInMonth = selectedMonth == null
+              ? 0
+              : Birthday.daysInMonth(selectedMonth!);
+
+          final selectedYear = int.tryParse(yearText.trim());
+
+          // The year is optional, but must be valid if entered.
+          final yearIsValid = yearText.trim().isEmpty ||
+              (RegExp(r'^\d{4}$').hasMatch(yearText.trim()) &&
+                  selectedYear != null &&
+                  selectedYear > 0 &&
+                  selectedYear <= DateTime.now().year);
+
+          final dateIsValid = selectedMonth != null &&
+              selectedDay != null &&
+              yearIsValid &&
+              Birthday.isValidMonthDay(
+                selectedMonth!,
+                selectedDay!,
+                year: selectedYear,
+              );
+
+          return AlertDialog(
+            title: const Text('Select birthday'),
+            scrollable: true,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: DropdownButtonFormField<int>(
+                        initialValue: selectedMonth,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Month',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          for (int month = 1; month <= 12; month++)
+                            DropdownMenuItem(
+                              value: month,
+                              child: Text(Birthday.monthName(month)),
+                            ),
+                        ],
+                        onChanged: (month) {
+                          setDialogState(() {
+                            selectedMonth = month;
+
+                            if (month != null &&
+                                selectedDay != null &&
+                                selectedDay! > Birthday.daysInMonth(month)) {
+                              selectedDay = null;
+                            }
+                          });
+                        },
+                      ),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<int>(
+                        key: ValueKey(selectedMonth),
+                        initialValue: selectedDay,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Day',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          for (int day = 1; day <= daysInMonth; day++)
+                            DropdownMenuItem(
+                              value: day,
+                              child: Text('$day'),
+                            ),
+                        ],
+                        onChanged: selectedMonth == null
+                            ? null
+                            : (day) {
+                                setDialogState(() {
+                                  selectedDay = day;
+                                });
+                              },
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+
+                // Optional birth year.
+                TextFormField(
+                  initialValue: yearText,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  decoration: InputDecoration(
+                    labelText: 'Birth year (optional)',
+                    hintText: 'YYYY',
+                    border: const OutlineInputBorder(),
+                    counterText: '',
+                    errorText: yearIsValid
+                        ? null
+                        : 'Enter a valid birth year',
+                  ),
+                  onChanged: (value) {
+                    setDialogState(() {
+                      yearText = value;
+                    });
+                  },
+                ),
+
+                if (selectedMonth != null &&
+                    selectedDay != null &&
+                    yearIsValid &&
+                    !dateIsValid)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Please enter a valid birthday.',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+
+              FilledButton(
+                onPressed: !dateIsValid
+                    ? null
+                    : () {
+                        final birthday = Birthday.fromMonthDay(
+                          selectedMonth!,
+                          selectedDay!,
+                          year: selectedYear,
+                        );
+
+                        Navigator.pop(dialogContext, birthday);
+                      },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (!mounted || result == null) {
+      return;
+    }
+
+    setState(() {
+      _birthday = result;
+    });
+  }
+
   
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
@@ -121,6 +310,9 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     final input = ContactInput(
       name: _name.text,
       phoneNumber: _phone.text,
+      birthday: _birthday == widget.existing?.birthday
+        ? const Value.absent()
+        : Value(_birthday),
       relationshipLabel: _label.text,
       notes: _notes.text,
       reminderIntervalMinutes: _intervalMinutes,
@@ -290,6 +482,42 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   return null;
                 },
               ),
+
+              const SizedBox(height: 16),
+
+              InkWell(
+                onTap: _saving ? null : _pickBirthday,
+                borderRadius: BorderRadius.circular(4),
+                child: InputDecorator(
+                  isEmpty: _birthday == null,
+                  decoration: InputDecoration(
+                    labelText: 'Birthday',
+                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.cake_outlined),
+                    enabled: !_saving,
+                    suffixIcon: _birthday == null
+                        ? const Icon(Icons.calendar_month_outlined)
+                        : IconButton(
+                            tooltip: 'Remove birthday',
+                            onPressed: _saving
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _birthday = null;
+                                    });
+                                  },
+                            icon: const Icon(Icons.clear),
+                          ),
+                  ),
+                  child: Text(
+                    _birthday == null
+                        ? ''
+                        : Birthday.format(_birthday!),
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 key: _relationshipDropdownKey,
