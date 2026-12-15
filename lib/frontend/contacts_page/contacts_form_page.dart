@@ -117,6 +117,40 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     }
   }
 
+  // Imports a birthday from a previously imported phone contact.
+  Future<void> _importBirthdayFromPhone() async {
+    final nativeId = widget.existing?.nativeContactId;
+
+    if (nativeId == null) return;
+
+    try {
+      final birthday = await _repo.loadBirthdayFromPhone(nativeId);
+
+      if (!mounted || _saving || _birthday != null) return;
+
+      if (birthday == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No birthday available from your phone contacts.'),
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        _birthday = birthday;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't import birthday."),
+        ),
+      );
+    }
+  }
+
   // Opens a birthday picker with an optional birth year.
   Future<void> _pickBirthday() async {
     int? selectedMonth;
@@ -517,6 +551,13 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   ),
                 ),
               ),
+
+              if (fromPhone && _birthday == null)
+                TextButton.icon(
+                  onPressed: _saving ? null : _importBirthdayFromPhone,
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Import birthday from phone'),
+                ),
 
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(

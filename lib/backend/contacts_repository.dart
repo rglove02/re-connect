@@ -119,6 +119,7 @@ class ContactsRepository {
         nativeContactId: c.nativeContactId,
         name: c.name,
         phoneNumber: c.phoneNumber,
+        birthday: c.birthday,
         photoUri: photo,
       ));
     }
@@ -140,6 +141,9 @@ class ContactsRepository {
 
     return birthday;
   }
+
+  Future<String?> loadBirthdayFromPhone(String nativeContactId) =>
+    _phone.readBirthdayFor(nativeContactId);
 
   // Helper method to ensure the contact name is not empty
   String _requireName(String raw) {
