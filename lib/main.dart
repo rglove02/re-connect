@@ -77,7 +77,7 @@ Future<void> _confirmCall(
 ) async {
   final contact = await _loadContact(pending.contactId);
   final overlayContext = _navigatorKey.currentState?.overlay?.context;
-  if (contact == null || overlayContext == null) {
+  if (contact == null || overlayContext == null || !overlayContext.mounted) {
     return;
   }
 

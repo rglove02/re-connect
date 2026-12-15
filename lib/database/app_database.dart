@@ -19,7 +19,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 're_connect'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   // Built-in relationships and their starting reminder frequencies, in days.
   static const defaultRelationshipDays = {
@@ -217,6 +217,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 7) {
         // v7: allows contacts to explicitly override the relationship's frequency
         await m.addColumn(contacts, contacts.reminderIntervalOverrideMinutes);
+      }
+
+      if (from < 8) {
+        // v8: adds an optional birthday field to contacts
+        await m.addColumn(contacts, contacts.birthday);
       }
     },
     beforeOpen: (details) async {
