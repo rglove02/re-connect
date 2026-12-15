@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/reminder.dart';
+import '../../models/birthday.dart';
 import 'edge_fade.dart';
 
 // A widget that displays a list of upcoming reminders, allowing for interaction with each reminder.
@@ -86,7 +87,7 @@ class _ReminderTile extends StatelessWidget {
         title: Text.rich(
           TextSpan(
           children: isBirthday
-            ? [name, const TextSpan(text: "'s birthday!")]
+            ? [name, TextSpan(text: Birthday.reminderSuffix(reminder.birthdayAge))]
             : [const TextSpan(text: 'Reach out to '), name],
         ),
         maxLines: 1,

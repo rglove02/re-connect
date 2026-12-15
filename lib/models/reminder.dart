@@ -8,6 +8,7 @@ class Reminder {
   final String contactName;
   final ReminderType type;
   final DateTime date;
+  final int? birthdayAge;
 
   const Reminder({
     required this.id,
@@ -15,5 +16,6 @@ class Reminder {
     required this.contactName,
     required this.type,
     required this.date,
+    this.birthdayAge,
   });
 }

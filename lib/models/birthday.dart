@@ -1,13 +1,13 @@
 import 'package:intl/intl.dart';
 
-// Helpers for birthdays with or without a birth year.
+// Helpers for birthdays with or without a birth year
 class Birthday {
   const Birthday._();
 
-  // Use a leap year when the birth year is unknown.
+  // Use a leap year when the birth year is unknown
   static const int _referenceYear = 2000;
 
-  // Extract the month, day and optional year.
+  // Extract the month, day and optional year
   static int month(String value) {
     final parts = value.split('-');
     return int.parse(parts[parts.length - 2]);
@@ -25,7 +25,7 @@ class Birthday {
         : null;
   }
 
-  // Returns the number of valid days in a month.
+  // Returns the number of valid days in a month
   static int daysInMonth(int month, {int? year}) {
     return DateTime.utc(
       year ?? _referenceYear,
@@ -34,7 +34,7 @@ class Birthday {
     ).day;
   }
 
-  // Checks whether a selected date is valid.
+  // Checks whether a selected date is valid
   static bool isValidMonthDay(int month, int day, {int? year}) {
     final now = DateTime.now();
 
@@ -50,7 +50,7 @@ class Birthday {
       return false;
     }
 
-    // A birthday with a birth year cannot be in the future.
+    // A birthday with a birth year cannot be in the future
     if (year != null &&
         DateTime(year, month, day).isAfter(now)) {
       return false;
@@ -59,7 +59,7 @@ class Birthday {
     return true;
   }
 
-  // Accepts MM-DD or YYYY-MM-DD.
+  // Accepts MM-DD or YYYY-MM-DD
   static bool isValid(String value) {
     if (!RegExp(r'^(?:\d{4}-)?\d{2}-\d{2}$').hasMatch(value)) {
       return false;
@@ -72,7 +72,7 @@ class Birthday {
     );
   }
 
-  // Converts a selected date into the database format.
+  // Converts a selected date into the database format
   static String fromMonthDay(int month, int day, {int? year}) {
     final monthDay =
         '${month.toString().padLeft(2, '0')}-'
@@ -89,7 +89,7 @@ class Birthday {
     return value;
   }
 
-  // Displays the birth year only if provided.
+  // Displays the birth year only if provided
   static String format(String value) {
     if (!isValid(value)) {
       return 'Invalid birthday';
@@ -108,10 +108,72 @@ class Birthday {
     );
   }
 
-  // Returns the month name for the birthday picker.
+  // Returns the month name for the birthday picker
   static String monthName(int month) {
     return DateFormat('MMMM').format(
       DateTime.utc(_referenceYear, month, 1),
     );
+  }
+
+  // Calculates the next occurrence of a birthday
+  static DateTime? nextOccurrence(String? value, {DateTime? now}) {
+    if (value == null || !isValid(value)) {
+      return null;
+    }
+
+    final current = now ?? DateTime.now();
+    final today = DateTime(current.year, current.month, current.day);
+
+    final birthMonth = month(value);
+    final birthDay = day(value);
+
+    DateTime birthdayInYear(int year) {
+      final maxDay = daysInMonth(birthMonth, year: year);
+
+      // February 29 becomes February 28 in non-leap years
+      return DateTime(
+        year,
+        birthMonth,
+        birthDay > maxDay ? maxDay : birthDay,
+      );
+    }
+
+    final birthday = birthdayInYear(today.year);
+
+    // If the birthday has passed, return next year's birthday
+    return birthday.isBefore(today)
+        ? birthdayInYear(today.year + 1)
+        : birthday;
+  }
+
+  // Calculates the age the person will turn on their birthday
+  static int? ageOn(String value, DateTime occurrence) {
+    final birthYear = year(value);
+
+    if (birthYear == null) {
+      return null;
+    }
+
+    return occurrence.year - birthYear;
+  }
+
+  // Generates birthday reminder text with an optional age
+  static String reminderSuffix(int? age) {
+    if (age == null || age <= 0) {
+      return "'s birthday!";
+    }
+
+    final lastTwoDigits = age % 100;
+
+    final suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13
+        ? 'th'
+        : switch (age % 10) {
+            1 => 'st',
+            2 => 'nd',
+            3 => 'rd',
+            _ => 'th',
+          };
+
+    return "'s $age$suffix birthday!";
   }
 }

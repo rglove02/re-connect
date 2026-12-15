@@ -35,6 +35,17 @@ class _HomePageState extends ConsumerState<HomePage> {
   // Asks whether to open the profile or call right away.
   Future<void> _onReminderTapped(Reminder reminder) async {
     final contactId = int.parse(reminder.contactId);
+
+    // Birthday reminders open the contact's profile
+    if (reminder.type == ReminderType.birthday) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ContactDetailPage(contactId: contactId),
+        ),
+      );
+      return;
+    }
+    
     final contacts = ref.read(contactsProvider).asData?.value ?? const [];
     final phone = contacts
         .where((c) => c.id == contactId)
