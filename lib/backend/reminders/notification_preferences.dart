@@ -55,6 +55,7 @@ class NotificationSettings {
 /// day-based plan, so that a resync does not repeat reminders already sent.
 class NotificationPreferences {
   static const _pushEnabledKey = 'notifications.push_enabled';
+  static const _birthdayEnabledKey = 'notifications.birthdays_enabled';
   static const _slotsKey = 'notifications.slots';
   static const _dailyLimitKey = 'notifications.daily_limit';
   static const _perTimeKey = 'notifications.per_time';
@@ -68,7 +69,31 @@ class NotificationPreferences {
 
   Future<void> savePushEnabled(bool enabled) async {
     final store = await SharedPreferences.getInstance();
+
+    // Preserve the birthday preference before changing reach-out notifications
+    if (!store.containsKey(_birthdayEnabledKey)) {
+      await store.setBool(
+        _birthdayEnabledKey,
+        store.getBool(_pushEnabledKey) ?? true,
+      );
+    }
+
     await store.setBool(_pushEnabledKey, enabled);
+  }
+
+  // Loads whether birthday reminders are enabled
+  Future<bool> loadBirthdayEnabled() async {
+    final store = await SharedPreferences.getInstance();
+
+    return store.getBool(_birthdayEnabledKey) ??
+        store.getBool(_pushEnabledKey) ??
+        true;
+  }
+
+  // Saves the birthday reminder preference
+  Future<void> saveBirthdayEnabled(bool enabled) async {
+    final store = await SharedPreferences.getInstance();
+    await store.setBool(_birthdayEnabledKey, enabled);
   }
 
   Future<NotificationSettings> loadSettings() async {
@@ -131,6 +156,7 @@ class NotificationPreferences {
     final store = await SharedPreferences.getInstance();
 
     await store.remove(_pushEnabledKey);
+    await store.remove(_birthdayEnabledKey);
     await store.remove(_slotsKey);
     await store.remove(_dailyLimitKey);
     await store.remove(_perTimeKey);

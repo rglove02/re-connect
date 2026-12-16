@@ -44,7 +44,10 @@ class ReminderScheduler {
       if (!_notifications.isSupported) {
         return;
       }
-      if (!await _preferences.loadPushEnabled()) {
+      final reachOutEnabled = await _preferences.loadPushEnabled();
+      final birthdayEnabled = await _preferences.loadBirthdayEnabled();
+
+      if (!reachOutEnabled && !birthdayEnabled) {
         // Cancels everything that is still pending.
         await _notifications.replaceAll(const []);
         await _forgetUpcoming();
@@ -59,7 +62,9 @@ class ReminderScheduler {
       final settings = await _preferences.loadSettings();
       final enabled = contacts
           .where((c) =>
-              c.notificationsEnabled && !settings.isMuted(c.relationshipLabel))
+              reachOutEnabled &&
+              c.notificationsEnabled &&
+              !settings.isMuted(c.relationshipLabel))
           .toList();
 
       final lastContactedAt = <int, DateTime?>{};
@@ -70,18 +75,6 @@ class ReminderScheduler {
       final now = _clock();
       final today = reminderDayOf(now);
       final sent = _latestSent(await _preferences.loadPlan(), now);
-
-      final plan = _planner.plan(
-        contacts: enabled,
-        now: now,
-        lastContactedAt: lastContactedAt,
-        // One pending notification is left for the refresh notice.
-        budget: _notifications.maxPending - 1,
-        windows: TimeSlot.windowsFor(settings.slots),
-        dailyLimit: settings.dailyLimit,
-        perTime: settings.perTime,
-        alreadyReminded: sent,
-      );
 
       // Reminders that are due but may not have been delivered yet. They stay
       // scheduled unless the contact was turned off or reached today.
@@ -94,12 +87,48 @@ class ReminderScheduler {
         return last == null || reminderDayOf(last).isBefore(today);
       }).toList();
 
+      // Leave room for pending reminders and the refresh notice
+      final budget = (_notifications.maxPending - 1 - stillWanted.length)
+          .clamp(0, _notifications.maxPending)
+          .toInt();
+
+      // Plan birthdays separately, leaving room for regular reminders
+      final birthdayPlan = birthdayEnabled
+        ? _planner.planBirthdays(
+            contacts: contacts,
+            now: now,
+            budget: enabled.isEmpty
+                ? _notifications.maxPending - 1
+                : (_notifications.maxPending - 1) ~/ 2,
+          )
+        : <PlannedReminder>[];
+
+      final plan = _planner.plan(
+        contacts: enabled,
+        now: now,
+        lastContactedAt: lastContactedAt,
+        budget: budget - birthdayPlan.length,
+        windows: TimeSlot.windowsFor(settings.slots),
+        dailyLimit: settings.dailyLimit,
+        perTime: settings.perTime,
+        alreadyReminded: sent,
+      );
+
       final lastDaily = plan.where((r) => !r.isShort).lastOrNull;
+
+      // If there are only birthday reminders, use the next birthday
+      // to determine when to ask the user to reopen the app
+      final nextBirthday = birthdayPlan
+          .where((r) => !r.keepOnly)
+          .firstOrNull;
+
+      final refreshAfter = lastDaily ?? nextBirthday;
+
       await _notifications.replaceAll(
-        plan,
+        [...plan, ...birthdayPlan],
         keep: stillWanted,
         refreshAt:
-            lastDaily == null ? null : _refreshNoticeTime(lastDaily.fireAt),
+            refreshAfter == null ? null : _refreshNoticeTime(refreshAfter.fireAt),
       );
       await _preferences.savePlan([
         ...sent,

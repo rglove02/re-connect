@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:re_connect/models/reminder_interval.dart';
 import 'package:re_connect/models/time_slot.dart';
+import '../../models/birthday.dart';
 
 import '../contacts_repository.dart' show ContactEntity;
 
@@ -11,6 +12,9 @@ class PlannedReminder {
     required this.contactName,
     required this.fireAt,
     this.isShort = false,
+    this.isBirthday = false,
+    this.birthdayAge,
+    this.keepOnly = false,
   });
 
   final int contactId;
@@ -19,6 +23,13 @@ class PlannedReminder {
 
   /// Minute-based test reminders, which ignore time slots and the daily limit.
   final bool isShort;
+
+  // Birthday reminder information
+  final bool isBirthday;
+  final int? birthdayAge;
+
+  // Have an existing pending notification without scheduling it again
+  final bool keepOnly;
 }
 
 /// A day-based reminder that was planned earlier.
@@ -92,6 +103,67 @@ class ReminderPlanner {
       });
 
     return all.take(budget).toList(growable: false);
+  }
+
+  // Plans birthday reminders independently of reach-out reminders
+  List<PlannedReminder> planBirthdays({
+    required Iterable<ContactEntity> contacts,
+    required DateTime now,
+    required int budget,
+    Duration lateDeliveryAllowance = const Duration(hours: 2),
+  }) {
+    final reminders = <PlannedReminder>[];
+
+    for (final contact in contacts) {
+      final birthday = contact.birthday;
+
+      if (birthday == null) continue;
+
+      void addBirthday(DateTime date, {bool keepOnly = false}) {
+        reminders.add(
+          PlannedReminder(
+            contactId: contact.id,
+            contactName: contact.name,
+            fireAt: DateTime(date.year, date.month, date.day, 9),
+            isBirthday: true,
+            birthdayAge: Birthday.ageOn(birthday, date),
+            keepOnly: keepOnly,
+          ),
+        );
+      }
+
+      var date = Birthday.nextOccurrence(birthday, now: now);
+
+      if (date == null) continue;
+
+      final fireAt = DateTime(date.year, date.month, date.day, 9);
+
+      if (!fireAt.isAfter(now)) {
+        // Keep today's notification if Android may still deliver it.
+        if (now.difference(fireAt) <= lateDeliveryAllowance) {
+          addBirthday(date, keepOnly: true);
+        }
+
+        // Schedule next year's birthday.
+        date = Birthday.nextOccurrence(
+          birthday,
+          now: DateTime(date.year + 1, 1, 1),
+        );
+
+        if (date == null) continue;
+      }
+
+      addBirthday(date);
+    }
+
+    reminders.sort((a, b) {
+      final byTime = a.fireAt.compareTo(b.fireAt);
+      return byTime != 0
+          ? byTime
+          : a.contactId.compareTo(b.contactId);
+    });
+
+    return reminders.take(budget).toList();
   }
 
   List<PlannedReminder> _shortOccurences(ContactEntity c, DateTime now, DateTime? lastContact) {

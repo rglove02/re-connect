@@ -31,7 +31,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
   late final TextEditingController _notes;
   late int _intervalMinutes;
   late bool _notificationsEnabled;
-  
+
   // NEW: Tracks if the user explicitly changed the frequency
   bool _isFrequencyOverridden = false;
 
@@ -66,7 +66,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     _notes = TextEditingController(text: c?.notes ?? '');
     _intervalMinutes = c?.reminderIntervalMinutes ?? ReminderInterval.defaultMinutes;
     _notificationsEnabled = c?.notificationsEnabled ?? true;
-    
+
     // NEW: Initialize override status based on existing contact data
     _isFrequencyOverridden = c?.reminderIntervalOverrideMinutes != null;
 
@@ -334,7 +334,7 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     });
   }
 
-  
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -362,14 +362,30 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
         await _repo.addContact(input);
       }
 
-      if (_notificationsEnabled) {
-        final notifications = ref.read(notificationServiceProvider);
-        final scheduler = ref.read(reminderSchedulerProvider);
-        await notifications.requestPermissions(
-          needsExactTiming: ReminderInterval.isShort(_intervalMinutes)
-        );
-        unawaited(scheduler.sync());
+      if (!mounted) return;
+
+      final preferences = ref.read(notificationPreferencesProvider);
+      final notifications = ref.read(notificationServiceProvider);
+      final scheduler = ref.read(reminderSchedulerProvider);
+
+      final reachOutEnabled =
+          _notificationsEnabled && await preferences.loadPushEnabled();
+
+      final birthdayEnabled =
+          _birthday != null && await preferences.loadBirthdayEnabled();
+
+      if (reachOutEnabled || birthdayEnabled) {
+        final needsExactTiming = reachOutEnabled &&
+            ReminderInterval.isShort(_intervalMinutes);
+
+        if (needsExactTiming || !await notifications.areNotificationsAllowed()) {
+          await notifications.requestPermissions(
+            needsExactTiming: needsExactTiming,
+          );
+        }
       }
+
+      unawaited(scheduler.sync());
       if (mounted) {
         setState(() => _allowPop = true);
         Navigator.pop(context);

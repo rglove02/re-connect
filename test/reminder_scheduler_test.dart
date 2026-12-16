@@ -110,6 +110,7 @@ void main() {
   test('turning push off schedules no notice', () async {
     saved = [contact(1)];
     await preferences.savePushEnabled(false);
+    await preferences.saveBirthdayEnabled(false);
 
     await scheduler().sync();
 
@@ -205,6 +206,7 @@ void main() {
       [past, (contactId: 2, fireAt: DateTime(2100))],
     );
     await preferences.savePushEnabled(false);
+    await preferences.saveBirthdayEnabled(false);
 
     await scheduler().sync();
 
@@ -213,6 +215,7 @@ void main() {
 
   test('turning push off cancels reminders and plans nothing', () async {
     await preferences.savePushEnabled(false);
+    await preferences.saveBirthdayEnabled(false);
 
     await scheduler().sync();
 
