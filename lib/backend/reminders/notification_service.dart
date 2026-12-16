@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'reminder_planner.dart';
+import '../../models/birthday.dart';
 
 typedef ContactTapCallback = void Function(int contactId);
 
@@ -14,6 +15,7 @@ class NotificationService {
 
   static const _channelId = 'reach_out_reminders';
   static const _payloadPrefix = 'contact:';
+  static const _birthdayPayloadPrefix = 'birthday:';
   static const actionCallNow = 'call_now';
   static const actionReachedOut = 'reached_out';
   static const _iosCategoryId = 'reach_out_reminder';
@@ -211,12 +213,28 @@ class NotificationService {
     }
 
     final usedIds = <int>{_refreshNoticeId};
-    if (keep.isEmpty) {
+    final keptBirthdays = <String>{};
+
+    final birthdayReminders = {
+      for (final reminder in plan)
+        if (reminder.isBirthday)
+          _payloadFor(reminder): reminder,
+    };
+
+    if (keep.isEmpty && birthdayReminders.isEmpty) {
       await _plugin.cancelAllPendingNotifications();
     } else {
       final keepIds = {for (final r in keep) _baseId(r.contactId, r.fireAt)};
       for (final pending in await _plugin.pendingNotificationRequests()) {
-        if (keepIds.contains(pending.id)) {
+        final birthday = birthdayReminders[pending.payload];
+
+        // Keep birthday notifications that have not changed
+        if (birthday != null &&
+            pending.title == _titleFor(birthday) &&
+            keptBirthdays.add(pending.payload!)) {
+          usedIds.add(pending.id);
+        } else if (keepIds.contains(pending.id) &&
+            pending.payload?.startsWith(_payloadPrefix) == true) {
           usedIds.add(pending.id);
         } else {
           await _plugin.cancel(id: pending.id);
@@ -241,8 +259,16 @@ class NotificationService {
     }
 
     for (final reminder in plan) {
+      // Do not duplicate a birthday notification or reschedule a past one
+      if (reminder.isBirthday &&
+          (reminder.keepOnly ||
+           keptBirthdays.contains(_payloadFor(reminder)) ||
+           !reminder.fireAt.isAfter(DateTime.now()))) {
+        continue;
+      }
+
       final id = _uniqueId(reminder, usedIds);
-      final mode = exact || reminder.isShort
+      final mode = exact || reminder.isShort || reminder.isBirthday
           ? preciseMode
           : AndroidScheduleMode.inexactAllowWhileIdle;
       try {
@@ -261,6 +287,24 @@ class NotificationService {
     }
   }
 
+  // Returns the appropriate title for each reminder type
+  String _titleFor(PlannedReminder reminder) {
+    if (reminder.isBirthday) {
+      return '${reminder.contactName}${Birthday.reminderSuffix(reminder.birthdayAge)}';
+    }
+
+    return 'Reminder to call ${reminder.contactName}';
+  }
+
+  // Identifies birthday notifications by contact and scheduled date
+  String _payloadFor(PlannedReminder reminder) {
+    if (reminder.isBirthday) {
+      return '$_birthdayPayloadPrefix${reminder.contactId}:${reminder.fireAt.millisecondsSinceEpoch}';
+    }
+
+    return '$_payloadPrefix${reminder.contactId}';
+  }
+
   Future<void> _schedule(
     int id,
     PlannedReminder reminder,
@@ -268,11 +312,16 @@ class NotificationService {
   ) {
     return _plugin.zonedSchedule(
       id: id,
-      title: 'Reminder to call ${reminder.contactName}',
-      body: "It's been a while, say hi!",
+      title: _titleFor(reminder),
+      body: reminder.isBirthday
+          ? 'Remember to wish them a happy birthday!'
+          : "It's been a while, say hi!",
       scheduledDate: tz.TZDateTime.from(reminder.fireAt, tz.UTC),
-      notificationDetails: _details, androidScheduleMode: mode,
-      payload: '$_payloadPrefix${reminder.contactId}',
+      notificationDetails: reminder.isBirthday
+          ? _birthdayDetails
+          : _details,
+      androidScheduleMode: mode,
+      payload: _payloadFor(reminder),
     );
   }
 
@@ -313,6 +362,25 @@ class NotificationService {
       presentSound: true,
       threadIdentifier: 'reach-out-reminders',
     )
+  );
+
+  // Birthday notifications do not include reach-out action buttons
+  static const _birthdayDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'birthday_reminders',
+      'Birthday reminders',
+      channelDescription: 'Reminders for contact birthdays',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: 'ic_stat_logo',
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+      threadIdentifier: 'birthday-reminders',
+    ),
   );
 
   static const _details = NotificationDetails(
@@ -361,9 +429,18 @@ class NotificationService {
   }
 
   int? _contactIdFrom(String? payload) {
-    if (payload == null || !payload.startsWith(_payloadPrefix)) {
+    if (payload == null) {
       return null;
     }
+
+    if (payload.startsWith(_birthdayPayloadPrefix)) {
+      return int.tryParse(payload.split(':')[1]);
+    }
+
+    if (!payload.startsWith(_payloadPrefix)) {
+      return null;
+    }
+
     return int.tryParse(payload.substring(_payloadPrefix.length));
   }
 }

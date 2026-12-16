@@ -46,12 +46,14 @@ class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin 
     required String nativeContactId,
     required String name,
     String? phoneNumber,
+    String? birthday,
     String? photoUri,
   }) {
     return into(contacts).insert(
       ContactsCompanion.insert(
         name: name,
         phoneNumber: Value(phoneNumber),
+        birthday: Value(birthday),
         photoUri: Value(photoUri),
         nativeContactId: Value(nativeContactId),
       ),
@@ -66,17 +68,18 @@ class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin 
     );
   }
 
-  // Performs a transaction to upsert multiple contacts from native records
+  // Performs a transaction to upsert multiple contacts from native records.
   Future<void> upsertManyFromNative(
-    List<({String nativeContactId, String name, String? phoneNumber, String? photoUri})> items,
+    List<({String nativeContactId, String name, String? phoneNumber, String? birthday,String? photoUri})> items,
   ) {
     return transaction(() async {
       for (final i in items) {
         await upsertFromNative(
           nativeContactId: i.nativeContactId,
-           name: i.name,
-           phoneNumber: i.phoneNumber,
-           photoUri: i.photoUri,
+          name: i.name,
+          phoneNumber: i.phoneNumber,
+          birthday: i.birthday,
+          photoUri: i.photoUri,
         );
       }
     });

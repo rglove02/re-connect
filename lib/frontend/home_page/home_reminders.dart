@@ -5,6 +5,7 @@ import '../../backend/contacts_repository.dart';
 import '../../backend/interactions_providers.dart';
 import '../../backend/reminders/due_date.dart';
 import '../../models/reminder.dart';
+import '../../models/birthday.dart';
 import 'home_contacts.dart';
 
 const maxUpcomingReminders = 7;
@@ -35,6 +36,46 @@ List<Reminder> buildReachOutReminders(
   return reminders.take(limit).toList();
 }
 
+// Combines reach-out and birthday reminders
+List<Reminder> buildUpcomingReminders(
+  List<ContactEntity> contacts, {
+  required Map<int, DateTime> lastDates,
+  required DateTime now,
+  int limit = maxUpcomingReminders,
+}) {
+  final reminders = buildReachOutReminders(
+    contacts,
+    lastDates: lastDates,
+    limit: limit,
+  );
+
+  // Add birthday reminders
+  for (final contact in contacts) {
+    final birthday = contact.birthday;
+
+    if (birthday == null) continue;
+
+    final date = Birthday.nextOccurrence(birthday, now: now);
+
+    if (date == null) continue;
+
+    reminders.add(
+      Reminder(
+        id: 'birthday-${contact.id}',
+        contactId: contact.id.toString(),
+        contactName: contact.name,
+        type: ReminderType.birthday,
+        date: date,
+        birthdayAge: Birthday.ageOn(birthday, date),
+      ),
+    );
+  }
+
+  reminders.sort((a, b) => a.date.compareTo(b.date));
+
+  return reminders.take(limit).toList();
+}
+
 final homeRemindersProvider =
     Provider.autoDispose<AsyncValue<List<Reminder>>>((ref) {
   ref.watch(minuteTickProvider);
@@ -52,5 +93,11 @@ final homeRemindersProvider =
   final last = lastDates.asData?.value;
   if (entities == null || last == null) return const AsyncLoading();
 
-  return AsyncData(buildReachOutReminders(entities, lastDates: last));
+  return AsyncData(
+    buildUpcomingReminders(
+      entities,
+      lastDates: last,
+      now: DateTime.now(),
+    ),
+  );
 });

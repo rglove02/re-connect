@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import '../models/birthday.dart';
 
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,6 +11,7 @@ typedef NativeContactRecord = ({
   String nativeContactId,
   String name,
   String? phoneNumber,
+  String? birthday,
   String? photoUri,
 });
 
@@ -40,6 +42,7 @@ class PhoneContactsService {
         nativeContactId: c.id,
         name: name,
         phoneNumber: (phone == null || phone.isEmpty) ? null : phone,
+        birthday: _readBirthday(c),
         photoUri: null,
       ));
     }
@@ -99,5 +102,39 @@ class PhoneContactsService {
       for (final c in all)
         if (c.phones.isNotEmpty) c.id: [for (final p in c.phones) p.number]
     };
+  }
+
+  // Retrieves the first valid birthday from a native contact.
+  String? _readBirthday(Contact contact) {
+    for (final event in contact.events) {
+      if (event.label == EventLabel.birthday &&
+          Birthday.isValidMonthDay(
+            event.month,
+            event.day,
+            year: event.year,
+          )) {
+        return Birthday.fromMonthDay(
+          event.month,
+          event.day,
+          year: event.year,
+        );
+      }
+    }
+    return null;
+  }
+
+  // Retrieves a birthday for a previously imported contact.
+  Future<String?> readBirthdayFor(String nativeContactId) async {
+    if (!await requestPermission()) {
+      return null;
+    }
+
+    final contact = await FlutterContacts.getContact(
+      nativeContactId,
+      withProperties: true,
+      withPhoto: false,
+    );
+
+    return contact == null ? null : _readBirthday(contact);
   }
 }

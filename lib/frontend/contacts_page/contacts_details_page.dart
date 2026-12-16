@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:re_connect/backend/call_log/call_launcher.dart';
 import 'package:re_connect/models/reminder_interval.dart';
+import 'package:re_connect/models/birthday.dart';
 
 import '../../backend/contacts_providers.dart';
 import '../../backend/contacts_repository.dart';
@@ -280,6 +281,16 @@ class ContactDetailPage extends ConsumerWidget {
                       subtitle: Text(
                         currentContact.phoneNumber ?? 'Not provided',
                       ),
+                    ),
+
+                    ListTile(
+                      title: const Text('Birthday'),
+                      subtitle: Text(
+                        currentContact.birthday == null
+                            ? 'Not provided'
+                            : Birthday.format(currentContact.birthday!),
+                      ),
+                      trailing: const Icon(Icons.cake_outlined),
                     ),
 
                     ListTile(

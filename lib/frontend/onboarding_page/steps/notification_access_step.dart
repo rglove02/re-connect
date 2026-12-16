@@ -21,7 +21,10 @@ class _NotificationAccessStepState
 
   Future<void> _answer(bool turnOn) async {
     setState(() => _asking = true);
-    await ref.read(notificationPreferencesProvider).savePushEnabled(turnOn);
+    final preferences = ref.read(notificationPreferencesProvider);
+
+    await preferences.savePushEnabled(turnOn);
+    await preferences.saveBirthdayEnabled(turnOn);
 
     if (turnOn) {
       final granted = await ref
@@ -47,7 +50,7 @@ class _NotificationAccessStepState
     return OnboardingScaffold(
       hero: const OnboardingIcon(Icons.notifications_outlined),
       title: 'Let Re:Connect remind you',
-      body: "We'll give you a gentle nudge when it's been a while since you talked to someone.",
+      body: "We'll give you a gentle nudge when it's been a while since you talked to someone, and remind you of their birthdays.",
       primaryLabel: _asking ? 'Asking...' : 'Turn on reminders',
       onPrimary: _asking ? null : () => _answer(true),
       secondaryLabel: 'Not now',

@@ -12,6 +12,7 @@ class Contacts extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   TextColumn get phoneNumber => text().nullable()();
+  TextColumn get birthday => text().nullable()();
   TextColumn get relationshipLabel => text().withDefault(const Constant(''))();
 
   IntColumn get reminderIntervalMinutes => integer()
