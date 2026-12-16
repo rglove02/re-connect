@@ -1,6 +1,7 @@
-import 'dart:math';
+import 'dart:math'; 
 
 import 'package:re_connect/models/reminder_interval.dart';
+
 import 'package:re_connect/models/time_slot.dart';
 import '../../models/birthday.dart';
 
@@ -135,6 +136,27 @@ class ReminderPlanner {
       var date = Birthday.nextOccurrence(birthday, now: now);
 
       if (date == null) continue;
+
+      // Allows birthday reminders to use short intervals for testing, can delete after testing
+      if (ReminderInterval.isShort(contact.reminderIntervalMinutes)) {
+        final age = Birthday.ageOn(birthday, date);
+
+        for (final reminder in _shortOccurences(contact, now, null)) {
+          reminders.add(
+            PlannedReminder(
+              contactId: contact.id,
+              contactName: contact.name,
+              fireAt: reminder.fireAt,
+              isShort: true,
+              isBirthday: true,
+              birthdayAge: age,
+            ),
+          );
+        }
+
+        continue;
+      }
+      //until here
 
       final fireAt = DateTime(date.year, date.month, date.day, 9);
 
